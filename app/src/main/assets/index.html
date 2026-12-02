@@ -6,48 +6,177 @@
   <title>Lumina — Animated EPUB Reader</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
+    /* ==================== MATERIAL 3 EXPRESSIVE DESIGN TOKENS ==================== */
     :root {
-      --bg: #FAF9F6;
-      --surface: #F2EFE9;
-      --border: #E5E0D8;
-      --text: #1C1917;
-      --muted: #78716C;
-      --ghost: rgba(28, 25, 23, 0.16);
-      --accent: #D97706;
-      --accent-soft: rgba(217, 119, 6, 0.14);
-      --danger: #DC2626;
+      /* Typography */
       --font-body: 'Newsreader', Georgia, 'Times New Roman', serif;
-      --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-ui: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       --font-size: 20px;
       --line-height: 1.85;
+
+      /* Motion (Material 3 Expressive Springs) */
+      --spring-fast: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --spring-standard: cubic-bezier(0.2, 0.9, 0.2, 1.08);
+      --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+
+      /* Default Light Surface Tokens */
+      --md-bg: #FBF9F5;
+      --md-surface-low: #F5F1E9;
+      --md-surface: #EFEAE0;
+      --md-surface-high: #E8E1D5;
+      --md-surface-highest: #DFD7C8;
+      --md-on-surface: #1D1B18;
+      --md-on-surface-variant: #5C564E;
+      --md-outline: #8A8277;
+      --md-outline-variant: #D6CEC0;
+      --md-ghost: rgba(29, 27, 24, 0.16);
+      --md-scrim: rgba(20, 18, 15, 0.48);
+      --md-danger: #BA1A1A;
+      --md-danger-container: #FFDAD6;
+      --md-on-danger-container: #410002;
+      --md-shadow: 0 8px 28px rgba(29, 27, 24, 0.08), 0 2px 6px rgba(29, 27, 24, 0.05);
+      --md-shadow-lg: 0 14px 40px rgba(29, 27, 24, 0.14), 0 3px 10px rgba(29, 27, 24, 0.07);
+
+      /* Default Seed Palette: Warm Amber */
+      --md-primary: #9A5500;
+      --md-on-primary: #FFFFFF;
+      --md-primary-container: #FFDDB8;
+      --md-on-primary-container: #331900;
+      --md-secondary-container: #F2DEC8;
+      --md-on-secondary-container: #2D1E0F;
+      --md-accent-soft: rgba(154, 85, 0, 0.14);
     }
 
+    /* ==================== SURFACE THEMES (LIGHT / SEPIA / DARK) ==================== */
     [data-theme="sepia"] {
-      --bg: #F4ECD8;
-      --surface: #EAE0C8;
-      --border: #D9CCB0;
-      --text: #3B2F2F;
-      --muted: #7A6958;
-      --ghost: rgba(59, 47, 47, 0.18);
-      --accent: #B45309;
-      --accent-soft: rgba(180, 83, 9, 0.14);
+      --md-bg: #F5ECD9;
+      --md-surface-low: #EFE3CB;
+      --md-surface: #E7D9BC;
+      --md-surface-high: #DFCEAC;
+      --md-surface-highest: #D5C19B;
+      --md-on-surface: #33271D;
+      --md-on-surface-variant: #6B5947;
+      --md-outline: #8D7963;
+      --md-outline-variant: #CEBC9B;
+      --md-ghost: rgba(51, 39, 29, 0.18);
+      --md-scrim: rgba(34, 24, 15, 0.5);
+      --md-shadow: 0 8px 28px rgba(51, 39, 29, 0.1), 0 2px 6px rgba(51, 39, 29, 0.06);
+      --md-shadow-lg: 0 14px 40px rgba(51, 39, 29, 0.18), 0 3px 10px rgba(51, 39, 29, 0.08);
     }
 
     [data-theme="dark"] {
-      --bg: #141312;
-      --surface: #1F1D1B;
-      --border: #2E2B28;
-      --text: #EDEAE4;
-      --muted: #9C958D;
-      --ghost: rgba(237, 234, 228, 0.16);
-      --accent: #F59E0B;
-      --accent-soft: rgba(245, 158, 11, 0.16);
-      --danger: #EF4444;
+      --md-bg: #131210;
+      --md-surface-low: #1B1916;
+      --md-surface: #22201C;
+      --md-surface-high: #2C2924;
+      --md-surface-highest: #37332D;
+      --md-on-surface: #EFECE6;
+      --md-on-surface-variant: #B5ADA2;
+      --md-outline: #857D73;
+      --md-outline-variant: #3D3831;
+      --md-ghost: rgba(239, 236, 230, 0.16);
+      --md-scrim: rgba(0, 0, 0, 0.65);
+      --md-danger: #FFB4AB;
+      --md-danger-container: #93000A;
+      --md-on-danger-container: #FFDAD6;
+      --md-shadow: 0 8px 28px rgba(0, 0, 0, 0.42), 0 2px 8px rgba(0, 0, 0, 0.3);
+      --md-shadow-lg: 0 16px 44px rgba(0, 0, 0, 0.56), 0 4px 12px rgba(0, 0, 0, 0.36);
+
+      /* Dark Amber defaults */
+      --md-primary: #FFB86C;
+      --md-on-primary: #4E2600;
+      --md-primary-container: #6E3900;
+      --md-on-primary-container: #FFDDB8;
+      --md-secondary-container: #453526;
+      --md-on-secondary-container: #F5DEC6;
+      --md-accent-soft: rgba(255, 184, 108, 0.18);
     }
 
+    /* ==================== MATERIAL YOU DYNAMIC SEED PALETTES ==================== */
+    /* Sage */
+    [data-palette="sage"] {
+      --md-primary: #34693F;
+      --md-on-primary: #FFFFFF;
+      --md-primary-container: #B6F1BC;
+      --md-on-primary-container: #002109;
+      --md-secondary-container: #D5E8D4;
+      --md-on-secondary-container: #111F13;
+      --md-accent-soft: rgba(52, 105, 63, 0.14);
+    }
+    [data-theme="dark"][data-palette="sage"] {
+      --md-primary: #9AD4A1;
+      --md-on-primary: #003915;
+      --md-primary-container: #1A5129;
+      --md-on-primary-container: #B6F1BC;
+      --md-secondary-container: #384B3B;
+      --md-on-secondary-container: #D5E8D4;
+      --md-accent-soft: rgba(154, 212, 161, 0.18);
+    }
+
+    /* Lavender */
+    [data-palette="lavender"] {
+      --md-primary: #634FA2;
+      --md-on-primary: #FFFFFF;
+      --md-primary-container: #E7DEFF;
+      --md-on-primary-container: #1F005E;
+      --md-secondary-container: #E5DFF5;
+      --md-on-secondary-container: #1D182B;
+      --md-accent-soft: rgba(99, 79, 162, 0.14);
+    }
+    [data-theme="dark"][data-palette="lavender"] {
+      --md-primary: #CCBDFF;
+      --md-on-primary: #341C71;
+      --md-primary-container: #4B3689;
+      --md-on-primary-container: #E7DEFF;
+      --md-secondary-container: #463F59;
+      --md-on-secondary-container: #E5DFF5;
+      --md-accent-soft: rgba(204, 189, 255, 0.18);
+    }
+
+    /* Rose */
+    [data-palette="rose"] {
+      --md-primary: #9C4057;
+      --md-on-primary: #FFFFFF;
+      --md-primary-container: #FFD9DF;
+      --md-on-primary-container: #3F0016;
+      --md-secondary-container: #F5DCE0;
+      --md-on-secondary-container: #2B1519;
+      --md-accent-soft: rgba(156, 64, 87, 0.14);
+    }
+    [data-theme="dark"][data-palette="rose"] {
+      --md-primary: #FFB1C0;
+      --md-on-primary: #60102A;
+      --md-primary-container: #7E2840;
+      --md-on-primary-container: #FFD9DF;
+      --md-secondary-container: #563B40;
+      --md-on-secondary-container: #F5DCE0;
+      --md-accent-soft: rgba(255, 177, 192, 0.18);
+    }
+
+    /* Ocean */
+    [data-palette="ocean"] {
+      --md-primary: #006399;
+      --md-on-primary: #FFFFFF;
+      --md-primary-container: #CEE5FF;
+      --md-on-primary-container: #001D32;
+      --md-secondary-container: #D5E4F3;
+      --md-on-secondary-container: #0E1D2A;
+      --md-accent-soft: rgba(0, 99, 153, 0.14);
+    }
+    [data-theme="dark"][data-palette="ocean"] {
+      --md-primary: #95CCFF;
+      --md-on-primary: #003352;
+      --md-primary-container: #004A75;
+      --md-on-primary-container: #CEE5FF;
+      --md-secondary-container: #384958;
+      --md-on-secondary-container: #D5E4F3;
+      --md-accent-soft: rgba(149, 204, 255, 0.18);
+    }
+
+    /* ==================== BASE & LAYOUT ==================== */
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     html, body {
@@ -56,26 +185,48 @@
     }
 
     body {
-      background: var(--bg);
-      color: var(--text);
+      background: var(--md-bg);
+      color: var(--md-on-surface);
       font-family: var(--font-ui);
       height: 100dvh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      transition: background 0.25s ease, color 0.25s ease;
+      transition: background 0.3s var(--ease-emphasized), color 0.3s var(--ease-emphasized);
+      -webkit-font-smoothing: antialiased;
     }
 
+    svg.icon {
+      width: 19px;
+      height: 19px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    svg.icon-filled {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+      stroke: none;
+      flex-shrink: 0;
+    }
+
+    /* ==================== EXPRESSIVE TOP APP BAR ==================== */
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px 12px;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      gap: 8px;
-      z-index: 20;
-      transition: transform 0.24s ease, opacity 0.24s ease;
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px 14px;
+      background: color-mix(in srgb, var(--md-bg) 88%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      gap: 10px;
+      z-index: 25;
+      transition: transform 0.32s var(--ease-emphasized), opacity 0.24s ease;
     }
 
     body.immersive header {
@@ -83,7 +234,7 @@
       top: 0;
       left: 0;
       right: 0;
-      transform: translateY(-100%);
+      transform: translateY(-110%);
       opacity: 0;
       pointer-events: none;
     }
@@ -91,66 +242,131 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       min-width: 0;
       flex: 1;
     }
 
-    .brand-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--accent);
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 12px;
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
       flex-shrink: 0;
+      letter-spacing: -0.04em;
+      position: relative;
+    }
+
+    .brand-badge::after {
+      content: '';
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--md-primary);
+    }
+
+    .book-title-wrap {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
     }
 
     .book-title {
-      font-weight: 600;
-      font-size: 14px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.015em;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      color: var(--md-on-surface);
     }
 
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       flex-shrink: 0;
     }
 
+    /* ==================== EXPRESSIVE BUTTONS & CHIPS ==================== */
     button, .btn-label {
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 9px;
-      font-size: 12.5px;
-      font-weight: 500;
+      background: var(--md-surface);
+      color: var(--md-on-surface);
+      border: none;
+      border-radius: 999px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 600;
       font-family: var(--font-ui);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      transition: background 0.15s ease, border-color 0.15s ease;
+      gap: 6px;
+      transition:
+        background 0.2s ease,
+        color 0.2s ease,
+        border-radius 0.25s var(--spring-fast),
+        transform 0.22s var(--spring-fast),
+        box-shadow 0.2s ease;
       -webkit-tap-highlight-color: transparent;
       white-space: nowrap;
+      user-select: none;
     }
 
-    button:active, .btn-label:active { transform: scale(0.97); }
+    button:active, .btn-label:active {
+      transform: scale(0.93);
+      border-radius: 14px;
+    }
+
+    button.icon-btn, .btn-label.icon-btn {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: 999px;
+      background: var(--md-surface);
+      color: var(--md-on-surface-variant);
+    }
+
+    button.icon-btn:hover, .btn-label.icon-btn:hover {
+      background: var(--md-surface-high);
+      color: var(--md-on-surface);
+    }
+
+    button.tonal, .btn-label.tonal {
+      background: var(--md-secondary-container);
+      color: var(--md-on-secondary-container);
+    }
 
     button.primary, .btn-label.primary {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
+      background: var(--md-primary);
+      color: var(--md-on-primary);
     }
 
+    button.primary-container, .btn-label.primary-container {
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+    }
+
+    /* ==================== READER CANVAS ==================== */
     #reader-container {
       flex: 1;
       overflow-y: auto;
-      padding: calc(28px + env(safe-area-inset-top, 0px)) 20px 45vh 20px;
+      padding: 20px 22px 46vh 22px;
       scroll-behavior: smooth;
+    }
+
+    body.immersive #reader-container {
+      padding-top: calc(32px + env(safe-area-inset-top, 0px));
     }
 
     #reader-content {
@@ -159,37 +375,38 @@
       font-family: var(--font-body);
       font-size: var(--font-size);
       line-height: var(--line-height);
-      transition: opacity 0.38s ease, transform 0.38s ease;
+      transition: opacity 0.36s ease, transform 0.36s var(--ease-emphasized);
     }
 
     #reader-content.chapter-exit {
       opacity: 0;
-      transform: translateY(-10px);
+      transform: translateY(-12px) scale(0.99);
     }
 
     #reader-content.chapter-enter {
-      animation: chapterFadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: chapterFadeIn 0.48s var(--spring-standard) both;
     }
 
     @keyframes chapterFadeIn {
-      from { opacity: 0; transform: translateY(14px); }
+      from { opacity: 0; transform: translateY(18px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
     #reader-content h2.chapter-heading {
       font-family: var(--font-ui);
-      font-size: 1.15em;
-      font-weight: 700;
-      margin-bottom: 1.1em;
-      color: var(--accent);
-      letter-spacing: -0.01em;
+      font-size: clamp(1.25em, 3.8vw, 1.55em);
+      font-weight: 800;
+      margin-bottom: 1.15em;
+      color: var(--md-primary);
+      letter-spacing: -0.025em;
+      line-height: 1.25;
     }
 
-    #reader-content p { margin-bottom: 1.25em; }
+    #reader-content p { margin-bottom: 1.3em; }
 
     /* Embedded EPUB Images */
     .epub-figure {
-      margin: 1.4em auto;
+      margin: 1.6em auto;
       text-align: center;
     }
 
@@ -200,53 +417,53 @@
       height: auto;
       display: block;
       margin: 0 auto;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface);
+      border-radius: 20px;
+      background: var(--md-surface-low);
+      box-shadow: var(--md-shadow);
       cursor: zoom-in;
-      transition: opacity 0.35s ease, transform 0.35s ease;
+      transition: opacity 0.35s ease, transform 0.35s var(--spring-standard);
     }
 
     .epub-figure.image-lingering .epub-img {
-      animation: imageLingerIn 0.6s ease-out both;
+      animation: imageLingerIn 0.6s var(--spring-standard) both;
     }
 
     @keyframes imageLingerIn {
-      from { opacity: 0; transform: scale(0.97); }
+      from { opacity: 0; transform: scale(0.95); }
       to { opacity: 1; transform: scale(1); }
     }
 
     .epub-caption {
-      margin-top: 8px;
+      margin-top: 10px;
       font-family: var(--font-ui);
       font-size: 13px;
-      color: var(--muted);
-      line-height: 1.4;
+      font-weight: 500;
+      color: var(--md-on-surface-variant);
+      line-height: 1.45;
     }
 
-    /* Image Linger / Chapter Transition Pill */
+    /* Expressive Transition / Linger Pill */
     #transition-pill {
       position: fixed;
-      top: calc(64px + env(safe-area-inset-top, 0px));
+      top: calc(68px + env(safe-area-inset-top, 0px));
       left: 50%;
-      transform: translateX(-50%) translateY(-12px);
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
+      transform: translateX(-50%) translateY(-16px) scale(0.92);
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
       border-radius: 999px;
-      padding: 6px 14px;
-      font-size: 12.5px;
-      font-weight: 500;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+      padding: 8px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: var(--md-shadow-lg);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.25s ease, transform 0.25s ease;
+      transition: opacity 0.26s ease, transform 0.34s var(--spring-fast);
       z-index: 35;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
-      min-width: 170px;
+      gap: 5px;
+      min-width: 184px;
     }
 
     body.immersive #transition-pill {
@@ -254,14 +471,14 @@
     }
 
     #transition-pill.visible {
-      opacity: 0.95;
-      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
     }
 
     #linger-bar-track {
       width: 100%;
-      height: 3px;
-      background: var(--border);
+      height: 4px;
+      background: color-mix(in srgb, var(--md-on-primary-container) 18%, transparent);
       border-radius: 99px;
       overflow: hidden;
       display: none;
@@ -270,19 +487,22 @@
     #linger-bar-fill {
       height: 100%;
       width: 0%;
-      background: var(--accent);
+      background: var(--md-primary);
+      border-radius: 99px;
     }
 
     /* Fullscreen Image Lightbox */
     #image-lightbox {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.92);
+      background: rgba(10, 10, 10, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 24px;
       z-index: 100;
       cursor: zoom-out;
     }
@@ -291,41 +511,43 @@
 
     #image-lightbox img {
       max-width: 100%;
-      max-height: 86vh;
+      max-height: 84vh;
       object-fit: contain;
-      border-radius: 6px;
+      border-radius: 16px;
     }
 
     #lightbox-caption {
-      color: #E5E5E5;
+      color: #EAE7E1;
       font-family: var(--font-ui);
-      font-size: 13px;
-      margin-top: 12px;
+      font-size: 13.5px;
+      font-weight: 500;
+      margin-top: 14px;
       text-align: center;
       max-width: 90%;
     }
 
     .status-msg {
       text-align: center;
-      color: var(--muted);
+      color: var(--md-on-surface-variant);
       font-family: var(--font-ui);
       font-size: 15px;
-      padding: 40px 16px;
+      font-weight: 500;
+      padding: 44px 16px;
     }
 
     /* ==================== WORD ANIMATIONS & STYLED LETTERS ==================== */
     .word {
       display: inline;
-      border-radius: 4px;
-      padding: 0 1px;
+      border-radius: 6px;
+      padding: 1px 2px;
       cursor: pointer;
       transition: opacity 0.16s ease, color 0.16s ease, background 0.16s ease;
     }
 
-    .word.upcoming.mode-ghost { color: var(--ghost); }
+    .word.upcoming.mode-ghost { color: var(--md-ghost); }
     .word.upcoming.mode-hidden { opacity: 0; }
-    .word.revealed { color: var(--text); opacity: 1; }
-    .word.active { color: var(--text); background: var(--accent-soft); opacity: 1; }
+    .word.revealed { color: var(--md-on-surface); opacity: 1; }
+    .word.active { color: var(--md-on-surface); background: var(--md-accent-soft); opacity: 1; }
 
     /* Preserves per-letter EPUB font-size & color whether animation is running or not */
     .char-styled {
@@ -355,7 +577,7 @@
 
     body[data-anim="slide"] .word.active {
       display: inline-block;
-      background: var(--accent-soft);
+      background: var(--md-accent-soft);
       animation: animSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     @keyframes animSlideUp {
@@ -365,7 +587,7 @@
 
     body[data-anim="pop"] .word.active {
       display: inline-block;
-      background: var(--accent-soft);
+      background: var(--md-accent-soft);
       animation: animPop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) both;
     }
     @keyframes animPop {
@@ -388,106 +610,243 @@
     }
     body[data-anim="typewriter"] .word.active {
       background: transparent;
-      border-bottom: 2px solid var(--accent);
+      border-bottom: 2px solid var(--md-primary);
       border-radius: 0;
     }
 
-    /* ==================== PROGRESS & FOOTER ==================== */
-    #progress-wrap {
-      height: 6px;
-      background: var(--border);
-      cursor: pointer;
-      position: relative;
-      transition: opacity 0.24s ease;
+    /* ==================== EXPRESSIVE FLOATING BOTTOM DOCK ==================== */
+    .dock-shell {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px)) 12px;
+      pointer-events: none;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.34s var(--ease-emphasized), opacity 0.24s ease;
     }
 
-    body.immersive #progress-wrap {
-      height: 3px;
-      opacity: 0.55;
+    body.immersive .dock-shell {
+      transform: translateY(120%);
+      opacity: 0;
+    }
+
+    .dock-card {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 560px;
+      background: color-mix(in srgb, var(--md-surface) 92%, transparent);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid color-mix(in srgb, var(--md-outline-variant) 55%, transparent);
+      border-radius: 28px;
+      padding: 10px 14px 12px 14px;
+      box-shadow: var(--md-shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Interactive rounded progress track */
+    #progress-wrap {
+      height: 10px;
+      padding: 2px 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: var(--md-surface-highest);
+      border-radius: 999px;
+      overflow: hidden;
     }
 
     #progress-fill {
       height: 100%;
       width: 0%;
-      background: var(--accent);
-      transition: width 0.12s linear;
+      background: var(--md-primary);
+      border-radius: 999px;
+      transition: width 0.14s linear;
     }
 
-    footer {
-      background: var(--surface);
-      border-top: 1px solid var(--border);
-      padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)) 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      z-index: 20;
-      transition: transform 0.24s ease, opacity 0.24s ease;
-    }
-
-    body.immersive footer {
+    /* Subtle hairline progress bar in immersive mode */
+    #immersive-progress {
       position: fixed;
       bottom: 0;
       left: 0;
       right: 0;
-      transform: translateY(100%);
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    #immersive-fab {
-      position: fixed;
-      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-      right: 16px;
+      height: 3px;
+      background: color-mix(in srgb, var(--md-outline-variant) 40%, transparent);
       display: none;
-      gap: 8px;
-      z-index: 30;
+      z-index: 28;
     }
 
-    body.immersive #immersive-fab {
-      display: flex;
-    }
+    body.immersive #immersive-progress { display: block; }
 
-    #immersive-fab button {
-      background: var(--surface);
-      opacity: 0.78;
-      border-radius: 999px;
-      padding: 8px 13px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+    #immersive-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--md-primary);
+      transition: width 0.14s linear;
     }
 
     .controls-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
     }
 
-    .playback-group { display: flex; align-items: center; gap: 6px; }
+    .playback-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .playback-group .icon-btn {
+      width: 42px;
+      height: 42px;
+      background: var(--md-surface-high);
+      color: var(--md-on-surface);
+    }
+
+    /* Expressive shape-morphing Play/Pause pill */
+    #btn-play {
+      height: 46px;
+      min-width: 106px;
+      padding: 0 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+      box-shadow: 0 4px 14px color-mix(in srgb, var(--md-primary) 32%, transparent);
+    }
+
+    #btn-play.is-playing {
+      border-radius: 16px;
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      box-shadow: none;
+    }
 
     .wpm-group {
       display: flex;
       align-items: center;
       gap: 8px;
       flex: 1;
-      max-width: 220px;
+      max-width: 230px;
       justify-content: flex-end;
     }
 
-    .wpm-label {
+    .wpm-badge {
       font-size: 12px;
-      color: var(--muted);
-      min-width: 62px;
-      text-align: right;
+      font-weight: 700;
+      color: var(--md-on-secondary-container);
+      background: var(--md-secondary-container);
+      padding: 5px 9px;
+      border-radius: 999px;
+      min-width: 68px;
+      text-align: center;
       font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
     }
 
-    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    /* Expressive thick M3 Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: var(--md-surface-highest);
+      outline: none;
+      cursor: pointer;
+    }
 
-    /* ==================== DRAWERS ==================== */
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 10px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--md-primary);
+      border: 2px solid var(--md-bg);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+      transition: transform 0.2s var(--spring-fast);
+    }
+
+    input[type="range"]:active::-webkit-slider-thumb {
+      transform: scaleY(1.18) scaleX(0.92);
+    }
+
+    /* Floating Material 3 Expressive Pill in Full Screen mode */
+    #immersive-fab {
+      position: fixed;
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+      right: 16px;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--md-surface) 88%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid color-mix(in srgb, var(--md-outline-variant) 50%, transparent);
+      box-shadow: var(--md-shadow-lg);
+      z-index: 30;
+    }
+
+    body.immersive #immersive-fab {
+      display: flex;
+      animation: fabIn 0.34s var(--spring-fast) both;
+    }
+
+    @keyframes fabIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.9); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    #immersive-fab #fab-play {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border-radius: 999px;
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+    }
+
+    #immersive-fab #fab-play.is-playing {
+      border-radius: 14px;
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+    }
+
+    #immersive-fab #fab-exit {
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 999px;
+      background: var(--md-surface-high);
+      color: var(--md-on-surface);
+      font-size: 13px;
+    }
+
+    /* ==================== EXPRESSIVE MODAL BOTTOM SHEETS ==================== */
     .drawer {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.45);
+      background: var(--md-scrim);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
       display: none;
       align-items: flex-end;
       justify-content: center;
@@ -497,34 +856,53 @@
     .drawer.open { display: flex; }
 
     .drawer-sheet {
-      background: var(--bg);
-      color: var(--text);
+      background: var(--md-surface-low);
+      color: var(--md-on-surface);
       width: 100%;
-      max-width: 540px;
-      max-height: 82vh;
-      border-radius: 16px 16px 0 0;
-      border-top: 1px solid var(--border);
-      padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)) 16px;
+      max-width: 560px;
+      max-height: 85vh;
+      border-radius: 28px 28px 0 0;
+      padding: 10px 18px calc(20px + env(safe-area-inset-bottom, 0px)) 18px;
+      box-shadow: var(--md-shadow-lg);
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
       overflow-y: auto;
+      animation: sheetUp 0.34s var(--spring-standard) both;
+    }
+
+    @keyframes sheetUp {
+      from { transform: translateY(44px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--md-outline-variant);
+      margin: 2px auto 4px auto;
+      flex-shrink: 0;
     }
 
     .drawer-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-weight: 700;
-      font-size: 15px;
-      gap: 8px;
+      gap: 10px;
+    }
+
+    .drawer-title {
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -0.025em;
     }
 
     /* Library Search & Sort Toolbar */
     .library-toolbar {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
     }
 
     .search-box {
@@ -533,66 +911,80 @@
       align-items: center;
     }
 
+    .search-box .search-icon {
+      position: absolute;
+      left: 14px;
+      color: var(--md-on-surface-variant);
+      pointer-events: none;
+    }
+
     .search-box input {
       width: 100%;
-      padding: 9px 34px 9px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
+      padding: 12px 40px 12px 42px;
+      border-radius: 999px;
+      border: 1.5px solid transparent;
+      background: var(--md-surface-high);
+      color: var(--md-on-surface);
       font-family: var(--font-ui);
       font-size: 14px;
+      font-weight: 500;
       outline: none;
-      transition: border-color 0.15s ease;
+      transition: border-color 0.2s ease, background 0.2s ease;
     }
 
     .search-box input:focus {
-      border-color: var(--accent);
+      background: var(--md-bg);
+      border-color: var(--md-primary);
     }
 
     .search-box input::placeholder {
-      color: var(--muted);
+      color: var(--md-on-surface-variant);
     }
 
     .search-clear {
       position: absolute;
       right: 6px;
-      padding: 4px 7px;
-      font-size: 12px;
-      border: none;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border-radius: 999px;
       background: transparent;
-      color: var(--muted);
+      color: var(--md-on-surface-variant);
       display: none;
     }
 
-    .search-clear.visible {
-      display: inline-flex;
-    }
+    .search-clear.visible { display: inline-flex; }
 
     .library-subbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      font-size: 12px;
-      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--md-on-surface-variant);
+      padding: 0 2px;
     }
 
     .sort-group {
       display: flex;
       gap: 4px;
+      background: var(--md-surface-high);
+      padding: 3px;
+      border-radius: 999px;
     }
 
     .sort-group button {
-      padding: 4px 8px;
-      font-size: 11.5px;
-      border-radius: 6px;
+      padding: 5px 11px;
+      font-size: 12px;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--md-on-surface-variant);
     }
 
     .sort-group button.selected {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
+      background: var(--md-primary);
+      color: var(--md-on-primary);
     }
 
     .toc-list, .library-list {
@@ -604,46 +996,54 @@
     .toc-item {
       text-align: left;
       justify-content: flex-start;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: var(--surface);
-      border: 1px solid var(--border);
+      padding: 13px 16px;
+      border-radius: 18px;
+      background: var(--md-surface);
+      color: var(--md-on-surface);
       font-size: 14px;
+      font-weight: 600;
       white-space: normal;
+      line-height: 1.35;
     }
 
     .toc-item.current {
-      border-color: var(--accent);
-      color: var(--accent);
-      font-weight: 600;
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      border-radius: 22px;
+      font-weight: 700;
     }
 
     .library-card {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 12px;
-      border-radius: 10px;
-      background: var(--surface);
-      border: 1px solid var(--border);
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 22px;
+      background: var(--md-surface);
       cursor: pointer;
-      transition: border-color 0.15s ease;
+      transition: background 0.18s ease, transform 0.22s var(--spring-fast);
     }
 
-    .library-card.active-book { border-color: var(--accent); }
+    .library-card:active { transform: scale(0.98); }
+
+    .library-card.active-book {
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+    }
 
     .library-info {
       min-width: 0;
       flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 5px;
     }
 
     .library-title {
-      font-weight: 600;
-      font-size: 14px;
+      font-weight: 700;
+      font-size: 14.5px;
+      letter-spacing: -0.01em;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -651,16 +1051,21 @@
 
     .library-meta {
       font-size: 12px;
-      color: var(--muted);
+      font-weight: 500;
+      color: var(--md-on-surface-variant);
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
     }
 
+    .library-card.active-book .library-meta {
+      color: color-mix(in srgb, var(--md-on-primary-container) 78%, transparent);
+    }
+
     .library-bar {
-      height: 4px;
-      background: var(--border);
+      height: 6px;
+      background: color-mix(in srgb, var(--md-on-surface) 12%, transparent);
       border-radius: 99px;
       overflow: hidden;
       margin-top: 2px;
@@ -668,30 +1073,44 @@
 
     .library-bar-fill {
       height: 100%;
-      background: var(--accent);
+      background: var(--md-primary);
+      border-radius: 99px;
     }
 
     .library-delete {
-      padding: 6px 8px;
-      font-size: 13px;
-      color: var(--muted);
-      border-color: transparent;
-      background: transparent;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 999px;
+      color: var(--md-on-surface-variant);
+      background: color-mix(in srgb, var(--md-on-surface) 6%, transparent);
       flex-shrink: 0;
     }
 
     .library-delete:hover {
-      color: var(--danger);
-      border-color: var(--border);
+      background: var(--md-danger-container);
+      color: var(--md-on-danger-container);
     }
 
     .library-empty {
       text-align: center;
-      color: var(--muted);
+      color: var(--md-on-surface-variant);
       font-size: 13.5px;
-      padding: 20px 10px;
-      border: 1px dashed var(--border);
-      border-radius: 10px;
+      font-weight: 500;
+      padding: 24px 14px;
+      background: var(--md-surface);
+      border-radius: 20px;
+      line-height: 1.5;
+    }
+
+    /* ==================== EXPRESSIVE SETTINGS GROUPS ==================== */
+    .settings-card {
+      background: var(--md-surface);
+      border-radius: 22px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
 
     .setting-row {
@@ -700,13 +1119,15 @@
       justify-content: space-between;
       gap: 10px;
       font-size: 14px;
+      font-weight: 600;
     }
 
     .setting-block {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
       font-size: 14px;
+      font-weight: 600;
     }
 
     .setting-block-header {
@@ -716,62 +1137,138 @@
       gap: 8px;
     }
 
-    .btn-group { display: flex; gap: 6px; }
+    .setting-label {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--md-on-surface-variant);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .segmented-pill {
+      display: flex;
+      gap: 4px;
+      background: var(--md-surface-high);
+      padding: 4px;
+      border-radius: 999px;
+    }
+
+    .segmented-pill button {
+      background: transparent;
+      color: var(--md-on-surface-variant);
+      padding: 7px 13px;
+      font-size: 12.5px;
+      border-radius: 999px;
+    }
+
+    .segmented-pill button.selected {
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+    }
 
     .option-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
+      gap: 7px;
     }
 
     .option-grid button {
-      padding: 9px 6px;
+      padding: 11px 6px;
       font-size: 13px;
+      border-radius: 16px;
+      background: var(--md-surface-high);
+      color: var(--md-on-surface);
     }
 
-    .btn-group button.selected,
     .option-grid button.selected {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      border-radius: 999px;
+      font-weight: 700;
+      box-shadow: inset 0 0 0 1.5px var(--md-primary);
+    }
+
+    /* Material You Dynamic Color Swatches */
+    .palette-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .palette-swatch {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 999px;
+      position: relative;
+      border: 2px solid transparent;
+      transition: transform 0.25s var(--spring-fast), border-radius 0.25s var(--spring-fast);
+    }
+
+    .palette-swatch.selected {
+      border-radius: 11px;
+      transform: scale(1.1);
+      box-shadow: 0 0 0 2.5px var(--md-surface), 0 0 0 4.5px var(--md-on-surface);
+    }
+
+    .font-size-pill {
+      min-width: 52px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--md-on-surface);
+      background: transparent;
+      cursor: default;
     }
 
     /* Custom Fonts UI */
     .custom-font-list {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
     }
 
     .custom-font-empty {
       font-size: 12.5px;
-      color: var(--muted);
-      padding: 8px 10px;
-      border: 1px dashed var(--border);
-      border-radius: 8px;
+      font-weight: 500;
+      color: var(--md-on-surface-variant);
+      padding: 12px;
+      background: var(--md-surface-high);
+      border-radius: 16px;
       text-align: center;
+      line-height: 1.45;
     }
 
     .custom-font-item {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
     }
 
     .custom-font-btn {
       flex: 1;
       min-width: 0;
       justify-content: space-between;
-      padding: 9px 11px;
+      padding: 11px 14px;
       font-size: 14px;
-      background: var(--surface);
+      border-radius: 16px;
+      background: var(--md-surface-high);
+      color: var(--md-on-surface);
       text-align: left;
     }
 
     .custom-font-btn.selected {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      border-radius: 999px;
+      box-shadow: inset 0 0 0 1.5px var(--md-primary);
     }
 
     .custom-font-name {
@@ -781,39 +1278,57 @@
     }
 
     .custom-font-sample {
-      font-size: 12px;
-      opacity: 0.75;
+      font-size: 12.5px;
+      opacity: 0.78;
       flex-shrink: 0;
     }
 
     .custom-font-del {
-      padding: 8px 10px;
-      color: var(--muted);
-      background: var(--surface);
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 999px;
+      color: var(--md-on-surface-variant);
+      background: var(--md-surface-high);
       flex-shrink: 0;
     }
 
     .custom-font-del:hover {
-      color: var(--danger);
+      background: var(--md-danger-container);
+      color: var(--md-on-danger-container);
     }
 
     #file-input, #font-file-input { display: none; }
   </style>
 </head>
-<body data-theme="light" data-anim="default" class="not-started">
+<body data-theme="light" data-palette="amber" data-anim="default" class="not-started">
 
+  <!-- Expressive Top App Bar -->
   <header>
     <div class="brand">
-      <div class="brand-dot"></div>
-      <div class="book-title" id="book-title">Lumina Sample</div>
+      <div class="brand-badge" aria-hidden="true">L</div>
+      <div class="book-title-wrap">
+        <div class="book-title" id="book-title">Lumina Sample</div>
+      </div>
     </div>
     <div class="header-actions">
-      <button id="btn-library" title="Library">Library</button>
-      <label class="btn-label" for="file-input" title="Open EPUB">+ EPUB</label>
+      <button id="btn-library" class="tonal" title="Library">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+        <span>Library</span>
+      </button>
+      <label class="btn-label icon-btn" for="file-input" title="Open EPUB">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      </label>
       <input type="file" id="file-input" accept=".epub,application/epub+zip,*/*" />
-      <button id="btn-toc" title="Chapters">Ch</button>
-      <button id="btn-settings" title="Settings">Aa</button>
-      <button id="btn-fullscreen" title="Full Screen">⛶</button>
+      <button id="btn-toc" class="icon-btn" title="Chapters">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+      </button>
+      <button id="btn-settings" class="icon-btn" title="Reading Settings">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M4 20h16M6.5 15l5.5-11 5.5 11M8.8 11h6.4"/></svg>
+      </button>
+      <button id="btn-fullscreen" class="icon-btn" title="Full Screen">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+      </button>
     </div>
   </header>
 
@@ -826,28 +1341,49 @@
     <div id="reader-content"></div>
   </div>
 
-  <div id="progress-wrap" title="Jump to position">
-    <div id="progress-fill"></div>
-  </div>
+  <!-- Hairline progress visible only in Full Screen mode -->
+  <div id="immersive-progress"><div id="immersive-progress-fill"></div></div>
 
-  <footer>
-    <div class="controls-row">
-      <div class="playback-group">
-        <button id="btn-prev-ch" title="Previous Chapter">⏮</button>
-        <button id="btn-play" class="primary">▶ Play</button>
-        <button id="btn-next-ch" title="Next Chapter">⏭</button>
+  <!-- Expressive Floating Playback Dock -->
+  <div class="dock-shell">
+    <div class="dock-card">
+      <div id="progress-wrap" title="Jump to position">
+        <div class="progress-track">
+          <div id="progress-fill"></div>
+        </div>
       </div>
-      <div class="wpm-group">
-        <input type="range" id="wpm-slider" min="80" max="600" step="10" value="240" />
-        <span class="wpm-label" id="wpm-label">240 WPM</span>
+
+      <div class="controls-row">
+        <div class="playback-group">
+          <button id="btn-prev-ch" class="icon-btn" title="Previous Chapter">
+            <svg class="icon-filled" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+          </button>
+          <button id="btn-play" class="primary">
+            <svg class="icon-filled" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <span>Play</span>
+          </button>
+          <button id="btn-next-ch" class="icon-btn" title="Next Chapter">
+            <svg class="icon-filled" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+        </div>
+
+        <div class="wpm-group">
+          <input type="range" id="wpm-slider" min="80" max="600" step="10" value="240" aria-label="Reading speed WPM" />
+          <span class="wpm-badge" id="wpm-label">240 WPM</span>
+        </div>
       </div>
     </div>
-  </footer>
+  </div>
 
   <!-- Floating controls in Full Screen mode -->
   <div id="immersive-fab">
-    <button id="fab-play">▶</button>
-    <button id="fab-exit">✕ UI</button>
+    <button id="fab-play" title="Play / Pause">
+      <svg class="icon-filled" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+    <button id="fab-exit" title="Show Controls">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
+      <span>Controls</span>
+    </button>
   </div>
 
   <!-- Image Lightbox -->
@@ -856,21 +1392,28 @@
     <div id="lightbox-caption"></div>
   </div>
 
-  <!-- Library Drawer -->
+  <!-- Library Bottom Sheet -->
   <div class="drawer" id="library-drawer">
     <div class="drawer-sheet">
+      <div class="sheet-handle"></div>
       <div class="drawer-header">
-        <span>Your Library</span>
+        <span class="drawer-title">Library</span>
         <div class="btn-group">
-          <label class="btn-label primary" for="file-input">+ Add EPUB</label>
-          <button id="close-library">Done</button>
+          <label class="btn-label primary" for="file-input">
+            <svg class="icon" style="width:16px;height:16px;" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Add EPUB</span>
+          </label>
+          <button id="close-library" class="tonal">Done</button>
         </div>
       </div>
 
       <div class="library-toolbar">
         <div class="search-box">
+          <svg class="icon search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <input type="search" id="library-search" placeholder="Search EPUBs by title or filename..." autocomplete="off" />
-          <button id="library-search-clear" class="search-clear" title="Clear search">✕</button>
+          <button id="library-search-clear" class="search-clear" title="Clear search">
+            <svg class="icon" style="width:16px;height:16px;" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
         </div>
         <div class="library-subbar">
           <span id="library-count">0 books</span>
@@ -886,88 +1429,114 @@
     </div>
   </div>
 
-  <!-- Chapters Drawer -->
+  <!-- Chapters Bottom Sheet -->
   <div class="drawer" id="toc-drawer">
     <div class="drawer-sheet">
+      <div class="sheet-handle"></div>
       <div class="drawer-header">
-        <span>Table of Contents</span>
-        <button id="close-toc">Done</button>
+        <span class="drawer-title">Chapters</span>
+        <button id="close-toc" class="tonal">Done</button>
       </div>
       <div class="toc-list" id="toc-list"></div>
     </div>
   </div>
 
-  <!-- Settings Drawer -->
+  <!-- Reading Settings Bottom Sheet -->
   <div class="drawer" id="settings-drawer">
     <div class="drawer-sheet">
+      <div class="sheet-handle"></div>
       <div class="drawer-header">
-        <span>Reading Settings</span>
-        <button id="close-settings">Done</button>
+        <span class="drawer-title">Appearance & Reading</span>
+        <button id="close-settings" class="tonal">Done</button>
       </div>
 
-      <div class="setting-row">
-        <span>Theme</span>
-        <div class="btn-group" id="theme-group">
-          <button data-theme-val="light" class="selected">Light</button>
-          <button data-theme-val="sepia">Sepia</button>
-          <button data-theme-val="dark">Dark</button>
+      <div class="settings-card">
+        <div class="setting-row">
+          <span>Surface</span>
+          <div class="segmented-pill" id="theme-group">
+            <button data-theme-val="light" class="selected">Light</button>
+            <button data-theme-val="sepia">Sepia</button>
+            <button data-theme-val="dark">Dark</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <span>Color Theme</span>
+          <div class="palette-row" id="palette-group">
+            <button class="palette-swatch selected" data-palette-val="amber" title="Warm Amber" style="background:#D97706;"></button>
+            <button class="palette-swatch" data-palette-val="sage" title="Sage" style="background:#34693F;"></button>
+            <button class="palette-swatch" data-palette-val="lavender" title="Lavender" style="background:#634FA2;"></button>
+            <button class="palette-swatch" data-palette-val="rose" title="Rose" style="background:#9C4057;"></button>
+            <button class="palette-swatch" data-palette-val="ocean" title="Ocean" style="background:#006399;"></button>
+          </div>
         </div>
       </div>
 
-      <div class="setting-row">
-        <span>Upcoming Words</span>
-        <div class="btn-group" id="mode-group">
-          <button data-mode-val="ghost" class="selected">Dimmed</button>
-          <button data-mode-val="hidden">Hidden</button>
+      <div class="settings-card">
+        <div class="setting-row">
+          <span>Upcoming Words</span>
+          <div class="segmented-pill" id="mode-group">
+            <button data-mode-val="ghost" class="selected">Dimmed</button>
+            <button data-mode-val="hidden">Hidden</button>
+          </div>
+        </div>
+
+        <div class="setting-block">
+          <span class="setting-label">Text Animation</span>
+          <div class="option-grid" id="anim-group">
+            <button data-anim-val="default" class="selected">Default</button>
+            <button data-anim-val="fade">Fade</button>
+            <button data-anim-val="slide">Slide Up</button>
+            <button data-anim-val="pop">Pop</button>
+            <button data-anim-val="blur">Blur</button>
+            <button data-anim-val="typewriter">Typewriter</button>
+          </div>
         </div>
       </div>
 
-      <div class="setting-block">
-        <span>Text Animation</span>
-        <div class="option-grid" id="anim-group">
-          <button data-anim-val="default" class="selected">Default</button>
-          <button data-anim-val="fade">Fade</button>
-          <button data-anim-val="slide">Slide Up</button>
-          <button data-anim-val="pop">Pop</button>
-          <button data-anim-val="blur">Blur</button>
-          <button data-anim-val="typewriter">Typewriter</button>
+      <div class="settings-card">
+        <div class="setting-row">
+          <span>Font Size</span>
+          <div class="segmented-pill">
+            <button id="font-dec" aria-label="Decrease font size">A−</button>
+            <span id="font-size-val" class="font-size-pill" style="display:inline-flex;align-items:center;justify-content:center;">20px</span>
+            <button id="font-inc" aria-label="Increase font size">A+</button>
+          </div>
         </div>
-      </div>
 
-      <div class="setting-row">
-        <span>Font Size</span>
-        <div class="btn-group">
-          <button id="font-dec">A-</button>
-          <button id="font-size-val" disabled style="min-width:44px;opacity:0.85;">20px</button>
-          <button id="font-inc">A+</button>
+        <div class="setting-block">
+          <span class="setting-label">Font Family</span>
+          <div class="option-grid" id="font-group">
+            <button data-font-val="serif" class="selected" style="font-family:'Newsreader',Georgia,serif;">Serif</button>
+            <button data-font-val="book" style="font-family:'Literata',Palatino,serif;">Book</button>
+            <button data-font-val="sans" style="font-family:'Inter',-apple-system,sans-serif;">Sans</button>
+            <button data-font-val="hyper" style="font-family:'Atkinson Hyperlegible',Verdana,sans-serif;">Legible</button>
+            <button data-font-val="mono" style="font-family:'JetBrains Mono',ui-monospace,monospace;">Mono</button>
+            <button data-font-val="typewriter" style="font-family:'Courier Prime','Courier New',monospace;">Typewriter</button>
+          </div>
         </div>
-      </div>
 
-      <div class="setting-block">
-        <span>Font Family</span>
-        <div class="option-grid" id="font-group">
-          <button data-font-val="serif" class="selected" style="font-family:'Newsreader',Georgia,serif;">Serif</button>
-          <button data-font-val="book" style="font-family:'Literata',Palatino,serif;">Book</button>
-          <button data-font-val="sans" style="font-family:'Inter',-apple-system,sans-serif;">Sans</button>
-          <button data-font-val="hyper" style="font-family:'Atkinson Hyperlegible',Verdana,sans-serif;">Legible</button>
-          <button data-font-val="mono" style="font-family:'JetBrains Mono',ui-monospace,monospace;">Mono</button>
-          <button data-font-val="typewriter" style="font-family:'Courier Prime','Courier New',monospace;">Typewriter</button>
+        <div class="setting-block">
+          <div class="setting-block-header">
+            <span class="setting-label">Custom Fonts</span>
+            <label class="btn-label primary-container" for="font-file-input" title="Import .ttf, .otf, .woff, .woff2">
+              <svg class="icon" style="width:15px;height:15px;" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+              <span>Add Font</span>
+            </label>
+            <input type="file" id="font-file-input" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2,*/*" multiple />
+          </div>
+          <div class="custom-font-list" id="custom-font-list"></div>
         </div>
-      </div>
-
-      <div class="setting-block">
-        <div class="setting-block-header">
-          <span>Custom Fonts</span>
-          <label class="btn-label primary" for="font-file-input" title="Import .ttf, .otf, .woff, .woff2">+ Add Font</label>
-          <input type="file" id="font-file-input" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2,*/*" multiple />
-        </div>
-        <div class="custom-font-list" id="custom-font-list"></div>
       </div>
     </div>
   </div>
 
   <script>
     const IMAGE_LINGER_MS = 5000;
+
+    const SVG_PLAY = '<svg class="icon-filled" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+    const SVG_PAUSE = '<svg class="icon-filled" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
+    const SVG_CLOSE = '<svg class="icon" style="width:16px;height:16px;" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>';
 
     const FONTS = {
       serif: "'Newsreader', Georgia, 'Times New Roman', serif",
@@ -1007,7 +1576,7 @@
             },
             {
               type: 'text',
-              text: "Open Settings (Aa) to import your own .ttf, .otf, .woff, or .woff2 fonts, or open Library to search your saved EPUBs."
+              text: "Open Settings to try Material You color themes, import custom fonts, or switch text appearing animations."
             }
           ]
         },
@@ -1034,6 +1603,7 @@
       saveTimer: null,
       wpm: 240,
       theme: 'light',
+      palette: 'amber',
       upcomingMode: 'ghost',
       anim: 'default',
       fontSize: 20,
@@ -1057,6 +1627,7 @@
       content: document.getElementById('reader-content'),
       progressWrap: document.getElementById('progress-wrap'),
       progressFill: document.getElementById('progress-fill'),
+      immersiveProgressFill: document.getElementById('immersive-progress-fill'),
       btnPlay: document.getElementById('btn-play'),
       fabPlay: document.getElementById('fab-play'),
       btnPrevCh: document.getElementById('btn-prev-ch'),
@@ -1260,7 +1831,7 @@
       if (state.customFonts.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'custom-font-empty';
-        empty.textContent = 'No custom fonts added. Tap "+ Add Font" to import .ttf, .otf, .woff, or .woff2 files.';
+        empty.textContent = 'No custom fonts yet. Tap "Add Font" to import .ttf, .otf, .woff, or .woff2 files.';
         els.customFontList.appendChild(empty);
         return;
       }
@@ -1289,12 +1860,10 @@
         const delBtn = document.createElement('button');
         delBtn.className = 'custom-font-del';
         delBtn.title = 'Remove custom font';
-        delBtn.textContent = '✕';
+        delBtn.innerHTML = SVG_CLOSE;
         delBtn.addEventListener('click', async () => {
           if (!confirm(`Remove custom font "${f.name}"?`)) return;
-          try {
-            await dbDeleteFont(f.id);
-          } catch (_) {}
+          try { await dbDeleteFont(f.id); } catch (_) {}
           if (state.loadedFontFaces[f.id]) {
             try { document.fonts.delete(state.loadedFontFaces[f.id]); } catch (_) {}
             delete state.loadedFontFaces[f.id];
@@ -1335,7 +1904,6 @@
             addedAt: Date.now()
           };
 
-          // Validate by loading into FontFace API before saving
           await registerFontFace(record);
           await dbPutFont(record);
 
@@ -1352,9 +1920,7 @@
 
       renderCustomFontsUI();
 
-      if (lastAddedId) {
-        applyFont(lastAddedId);
-      }
+      if (lastAddedId) applyFont(lastAddedId);
 
       if (failed.length > 0) {
         alert(`Could not load font file(s): ${failed.join(', ')}. Please choose a valid .ttf, .otf, .woff, or .woff2 font.`);
@@ -1366,6 +1932,7 @@
       try {
         localStorage.setItem('lumina_settings', JSON.stringify({
           theme: state.theme,
+          palette: state.palette,
           upcomingMode: state.upcomingMode,
           anim: state.anim,
           fontSize: state.fontSize,
@@ -1376,12 +1943,24 @@
       } catch (_) {}
     }
 
+    function updateSliderVisual() {
+      const min = Number(els.wpmSlider.min);
+      const max = Number(els.wpmSlider.max);
+      const val = Number(els.wpmSlider.value);
+      const pct = ((val - min) / (max - min)) * 100;
+      els.wpmSlider.style.background = `linear-gradient(to right, var(--md-primary) 0%, var(--md-primary) ${pct}%, var(--md-surface-highest) ${pct}%, var(--md-surface-highest) 100%)`;
+    }
+
     function loadSettings() {
       try {
         const raw = localStorage.getItem('lumina_settings');
-        if (!raw) return;
+        if (!raw) {
+          updateSliderVisual();
+          return;
+        }
         const s = JSON.parse(raw);
         if (s.theme) applyTheme(s.theme, false);
+        if (s.palette) applyPalette(s.palette, false);
         if (s.upcomingMode) applyUpcomingMode(s.upcomingMode, false);
         if (s.anim) applyAnim(s.anim, false);
         if (s.fontSize) applyFontSize(s.fontSize, false);
@@ -1395,6 +1974,7 @@
           els.wpmLabel.textContent = state.wpm + ' WPM';
         }
       } catch (_) {}
+      updateSliderVisual();
     }
 
     function computeBookProgressPct() {
@@ -1447,6 +2027,13 @@
       state.theme = val;
       document.body.dataset.theme = val;
       document.querySelectorAll('#theme-group button').forEach(b => b.classList.toggle('selected', b.dataset.themeVal === val));
+      if (persist) saveSettings();
+    }
+
+    function applyPalette(val, persist = true) {
+      state.palette = val;
+      document.body.dataset.palette = val;
+      document.querySelectorAll('#palette-group button').forEach(b => b.classList.toggle('selected', b.dataset.paletteVal === val));
       if (persist) saveSettings();
     }
 
@@ -2179,9 +2766,7 @@
       await new Promise(r => setTimeout(r, 340));
       await renderChapter(index, restoreWordIndex, true);
       saveProgressNow();
-      if (autoPlayAfter) {
-        play();
-      }
+      if (autoPlayAfter) play();
     }
 
     async function renderChapter(index, restoreWordIndex = -1, animateEnter = true) {
@@ -2381,8 +2966,12 @@
     }
 
     function syncPlayButtons() {
-      els.btnPlay.textContent = state.playing ? '⏸ Pause' : '▶ Play';
-      els.fabPlay.textContent = state.playing ? '⏸' : '▶';
+      els.btnPlay.classList.toggle('is-playing', state.playing);
+      els.fabPlay.classList.toggle('is-playing', state.playing);
+      els.btnPlay.innerHTML = state.playing
+        ? `${SVG_PAUSE}<span>Pause</span>`
+        : `${SVG_PLAY}<span>Play</span>`;
+      els.fabPlay.innerHTML = state.playing ? SVG_PAUSE : SVG_PLAY;
     }
 
     function play() {
@@ -2432,12 +3021,12 @@
     }
 
     function updateProgress() {
-      if (state.words.length === 0) {
-        els.progressFill.style.width = '100%';
-        return;
+      let pct = 100;
+      if (state.words.length > 0) {
+        pct = Math.max(0, Math.min(100, ((state.wordIndex + 1) / state.words.length) * 100));
       }
-      const pct = Math.max(0, Math.min(100, ((state.wordIndex + 1) / state.words.length) * 100));
       els.progressFill.style.width = pct + '%';
+      els.immersiveProgressFill.style.width = pct + '%';
     }
 
     function renderTOC() {
@@ -2508,7 +3097,7 @@
       if (totalSaved === 0 && !q) {
         const empty = document.createElement('div');
         empty.className = 'library-empty';
-        empty.textContent = 'No EPUBs saved yet. Tap "+ Add EPUB" to open a book — it will automatically appear here in alphabetical order with your reading progress.';
+        empty.textContent = 'No EPUBs saved yet. Tap "Add EPUB" to open a book — it will appear here in alphabetical order with your reading progress.';
         els.libraryList.appendChild(empty);
       } else if (books.length === 0 && q) {
         const empty = document.createElement('div');
@@ -2546,7 +3135,7 @@
           const delBtn = document.createElement('button');
           delBtn.className = 'library-delete';
           delBtn.title = 'Remove from Library';
-          delBtn.textContent = '✕';
+          delBtn.innerHTML = SVG_CLOSE;
           delBtn.addEventListener('click', async (e) => {
             e.stopPropagation();
             if (!confirm(`Remove "${b.title}" from your Library?`)) return;
@@ -2619,6 +3208,7 @@
     els.wpmSlider.addEventListener('input', e => {
       state.wpm = Number(e.target.value);
       els.wpmLabel.textContent = state.wpm + ' WPM';
+      updateSliderVisual();
       saveSettings();
     });
 
@@ -2680,6 +3270,10 @@
 
     document.querySelectorAll('#theme-group button').forEach(btn => {
       btn.addEventListener('click', () => applyTheme(btn.dataset.themeVal));
+    });
+
+    document.querySelectorAll('#palette-group button').forEach(btn => {
+      btn.addEventListener('click', () => applyPalette(btn.dataset.paletteVal));
     });
 
     document.querySelectorAll('#mode-group button').forEach(btn => {
