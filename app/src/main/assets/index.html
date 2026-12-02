@@ -801,7 +801,7 @@
           title: "Chapter 1: One Word at a Time",
           blocks: [
             { type: 'text', text: "Welcome to Lumina. Tap Play below to watch each word appear in sequence while the page glides smoothly to every new line." },
-            { type: 'text', text: "Chapters without headings are now clumped seamlessly with the previous chapter, and image chapters linger for 5 seconds with a smooth transition instead of getting skipped." },
+            { type: 'text', text: "When a chapter contains both images and text, Lumina now scrolls slowly through each image so you can take it in, then automatically returns to its normal scroll speed as the text animation resumes." },
             { type: 'text', text: "Open Settings (Aa) to switch between six text appearing animations or pick your favorite reading font." }
           ]
         },
@@ -824,6 +824,7 @@
       timer: null,
       lingerTimer: null,
       lingerInterval: null,
+      imageScrollRaf: null,
       saveTimer: null,
       wpm: 240,
       theme: 'light',
@@ -834,7 +835,9 @@
       immersive: false,
       lastLineTop: null,
       activeBlobUrls: [],
-      hasImagesInChapter: false
+      hasImagesInChapter: false,
+      imagesBeforeWord: {},
+      trailingImages: []
     };
 
     const els = {
@@ -1075,11 +1078,21 @@
       }
     }
 
+    function cancelSlowImageScroll() {
+      if (state.imageScrollRaf !== null) {
+        cancelAnimationFrame(state.imageScrollRaf);
+        state.imageScrollRaf = null;
+      }
+      // Restore default smooth scroll speed for text
+      els.container.style.scrollBehavior = 'smooth';
+    }
+
     function clearLinger() {
       clearTimeout(state.lingerTimer);
       clearInterval(state.lingerInterval);
       state.lingerTimer = null;
       state.lingerInterval = null;
+      cancelSlowImageScroll();
       els.transitionPill.classList.remove('visible');
       els.lingerBarTrack.style.display = 'none';
       els.lingerBarFill.style.width = '0%';
@@ -1117,6 +1130,72 @@
         clearLinger();
         onComplete();
       }, IMAGE_LINGER_MS);
+    }
+
+    // Slowly scrolls through a list of image figures in a mixed image+text chapter,
+    // then restores the default scroll speed and calls onComplete.
+    function slowScrollThroughImages(figures, onComplete) {
+      if (!figures || figures.length === 0) {
+        onComplete();
+        return;
+      }
+
+      clearLinger();
+      const firstFig = figures[0];
+      const lastFig = figures[figures.length - 1];
+
+      const startY = els.container.scrollTop;
+      const figTop = firstFig.offsetTop;
+      const figBottom = lastFig.offsetTop + lastFig.offsetHeight;
+      const viewH = els.container.clientHeight;
+      const maxScroll = Math.max(0, els.container.scrollHeight - viewH);
+
+      // Target: pan gently past the bottom of the image group so the following text is ready
+      const idealTarget = Math.max(figTop - viewH * 0.15, figBottom - viewH * 0.55);
+      const targetY = Math.max(startY, Math.min(maxScroll, idealTarget));
+      const distance = Math.abs(targetY - startY);
+
+      // Slow editorial pan (~14ms per pixel, clamped between 2.8s and 6.5s)
+      const duration = Math.max(2800, Math.min(6500, distance * 14));
+
+      // Disable CSS smooth scrolling during custom frame-by-frame slow pan
+      els.container.style.scrollBehavior = 'auto';
+      els.lingerBarTrack.style.display = 'block';
+      els.lingerBarFill.style.width = '0%';
+      els.transitionText.textContent = figures.length > 1 ? 'Viewing images...' : 'Viewing image...';
+      els.transitionPill.classList.add('visible');
+
+      figures.forEach(f => f.classList.add('image-lingering'));
+
+      const startTime = performance.now();
+
+      function easeInOutSine(t) {
+        return -(Math.cos(Math.PI * t) - 1) / 2;
+      }
+
+      function animate(now) {
+        if (!state.playing) {
+          clearLinger();
+          return;
+        }
+        const elapsed = now - startTime;
+        const t = Math.min(1, elapsed / duration);
+        const eased = easeInOutSine(t);
+
+        els.container.scrollTop = startY + (targetY - startY) * eased;
+        els.lingerBarFill.style.width = (t * 100) + '%';
+
+        if (t < 1) {
+          state.imageScrollRaf = requestAnimationFrame(animate);
+        } else {
+          // Restore default scroll speed before resuming text animation
+          clearLinger();
+          state.lastLineTop = null;
+          onComplete();
+        }
+      }
+
+      state.imageScrollRaf = requestAnimationFrame(animate);
     }
 
     function revokeActiveBlobUrls() {
@@ -1171,11 +1250,9 @@
     }
 
     function peekHeadingFromHtml(html) {
-      // Fast check for explicit h1-h3 headings (ignores generic <title> tags)
       const match = html.match(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/i);
       if (!match) return '';
-      const stripped = match[1].replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/\s+/g, ' ').trim();
-      return stripped;
+      return match[1].replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/\s+/g, ' ').trim();
     }
 
     function extractBlocksFromHtml(html, chapterDir) {
@@ -1365,10 +1442,8 @@
               blocks: null
             });
           } else if (chapters.length > 0) {
-            // No heading -> clump with previous chapter (whether image or text)
             chapters[chapters.length - 1].paths.push(fullPath);
           } else {
-            // Very first section in the book has no heading (e.g., Cover)
             chapters.push({
               title: title,
               paths: [fullPath],
@@ -1476,6 +1551,8 @@
       state.wordIndex = -1;
       state.lastLineTop = null;
       state.hasImagesInChapter = false;
+      state.imagesBeforeWord = {};
+      state.trailingImages = [];
 
       await loadChapterContent(ch);
 
@@ -1486,6 +1563,8 @@
       els.content.appendChild(h2);
 
       const frag = document.createDocumentFragment();
+      let pendingImages = [];
+
       for (const block of ch.blocks) {
         if (block.type === 'image') {
           const url = await resolveImageUrl(block.zipPath);
@@ -1514,9 +1593,17 @@
           }
 
           frag.appendChild(fig);
+          pendingImages.push(fig);
         } else if (block.type === 'text') {
-          const p = document.createElement('p');
           const tokens = block.text.trim().split(/\s+/).filter(Boolean);
+          if (tokens.length === 0) continue;
+
+          if (pendingImages.length > 0) {
+            state.imagesBeforeWord[state.words.length] = pendingImages;
+            pendingImages = [];
+          }
+
+          const p = document.createElement('p');
           tokens.forEach((tok, i) => {
             const span = document.createElement('span');
             span.className = `word upcoming mode-${state.upcomingMode}`;
@@ -1525,6 +1612,7 @@
             span.dataset.idx = idx;
             span.addEventListener('click', (e) => {
               e.stopPropagation();
+              clearLinger();
               jumpToWord(idx);
               saveProgressNow();
             });
@@ -1535,6 +1623,11 @@
           frag.appendChild(p);
         }
       }
+
+      if (pendingImages.length > 0) {
+        state.trailingImages = pendingImages;
+      }
+
       els.content.appendChild(frag);
 
       if (animateEnter) {
@@ -1585,26 +1678,13 @@
       return base;
     }
 
-    async function step() {
+    function revealCurrentWord() {
       if (!state.playing) return;
-      if (state.wordIndex >= 0 && state.words[state.wordIndex]) {
-        state.words[state.wordIndex].classList.remove('active');
-        state.words[state.wordIndex].classList.add('revealed');
-      }
-
-      state.wordIndex++;
-      if (state.wordIndex >= state.words.length) {
-        if (state.chapterIndex < state.book.chapters.length - 1) {
-          showTransitionBanner('Next chapter...', 1000);
-          await transitionToChapter(state.chapterIndex + 1, -1, true);
-        } else {
-          saveProgressNow();
-          pause();
-        }
-        return;
-      }
-
       const current = state.words[state.wordIndex];
+      if (!current) return;
+
+      // Ensure default scroll speed is active for text animation
+      els.container.style.scrollBehavior = 'smooth';
       current.classList.remove('upcoming', 'mode-ghost', 'mode-hidden');
       current.classList.add('active');
       scrollIfNewLine(current);
@@ -1612,6 +1692,52 @@
       scheduleSaveProgress();
 
       state.timer = setTimeout(step, getDelayMs(current.textContent));
+    }
+
+    async function advanceAfterChapterEnd() {
+      if (state.chapterIndex < state.book.chapters.length - 1) {
+        showTransitionBanner('Next chapter...', 1000);
+        await transitionToChapter(state.chapterIndex + 1, -1, true);
+      } else {
+        saveProgressNow();
+        pause();
+      }
+    }
+
+    async function step() {
+      if (!state.playing) return;
+      if (state.wordIndex >= 0 && state.words[state.wordIndex]) {
+        state.words[state.wordIndex].classList.remove('active');
+        state.words[state.wordIndex].classList.add('revealed');
+      }
+
+      const nextIdx = state.wordIndex + 1;
+
+      if (nextIdx >= state.words.length) {
+        state.wordIndex = nextIdx;
+        // If there are trailing images at the end of a mixed chapter, scroll slowly through them first
+        if (state.trailingImages.length > 0) {
+          slowScrollThroughImages(state.trailingImages, () => {
+            if (state.playing) advanceAfterChapterEnd();
+          });
+        } else {
+          await advanceAfterChapterEnd();
+        }
+        return;
+      }
+
+      state.wordIndex = nextIdx;
+
+      // If images precede this word in a mixed chapter, scroll slowly through them before starting text
+      const imgsBefore = state.imagesBeforeWord[nextIdx];
+      if (imgsBefore && imgsBefore.length > 0) {
+        slowScrollThroughImages(imgsBefore, () => {
+          if (state.playing) revealCurrentWord();
+        });
+        return;
+      }
+
+      revealCurrentWord();
     }
 
     function syncPlayButtons() {
@@ -1813,6 +1939,7 @@
 
     els.progressWrap.addEventListener('click', e => {
       if (!state.words.length) return;
+      clearLinger();
       const rect = els.progressWrap.getBoundingClientRect();
       const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
       jumpToWord(Math.floor(ratio * (state.words.length - 1)));
