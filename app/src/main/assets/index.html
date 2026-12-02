@@ -96,7 +96,6 @@
     }
 
     /* ==================== MATERIAL YOU DYNAMIC SEED PALETTES ==================== */
-    /* Sage */
     [data-palette="sage"] {
       --md-primary: #34693F;
       --md-on-primary: #FFFFFF;
@@ -116,7 +115,6 @@
       --md-accent-soft: rgba(154, 212, 161, 0.18);
     }
 
-    /* Lavender */
     [data-palette="lavender"] {
       --md-primary: #634FA2;
       --md-on-primary: #FFFFFF;
@@ -136,7 +134,6 @@
       --md-accent-soft: rgba(204, 189, 255, 0.18);
     }
 
-    /* Rose */
     [data-palette="rose"] {
       --md-primary: #9C4057;
       --md-on-primary: #FFFFFF;
@@ -156,7 +153,6 @@
       --md-accent-soft: rgba(255, 177, 192, 0.18);
     }
 
-    /* Ocean */
     [data-palette="ocean"] {
       --md-primary: #006399;
       --md-on-primary: #FFFFFF;
@@ -549,7 +545,6 @@
     .word.revealed { color: var(--md-on-surface); opacity: 1; }
     .word.active { color: var(--md-on-surface); background: var(--md-accent-soft); opacity: 1; }
 
-    /* Preserves per-letter EPUB font-size & color whether animation is running or not */
     .char-styled {
       display: inline;
       line-height: 1.15;
@@ -638,7 +633,7 @@
     .dock-card {
       pointer-events: auto;
       width: 100%;
-      max-width: 560px;
+      max-width: 520px;
       background: color-mix(in srgb, var(--md-surface) 92%, transparent);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
@@ -651,7 +646,6 @@
       gap: 10px;
     }
 
-    /* Interactive rounded progress track */
     #progress-wrap {
       height: 10px;
       padding: 2px 0;
@@ -676,7 +670,6 @@
       transition: width 0.14s linear;
     }
 
-    /* Subtle hairline progress bar in immersive mode */
     #immersive-progress {
       position: fixed;
       bottom: 0;
@@ -707,12 +700,12 @@
     .playback-group {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
     }
 
     .playback-group .icon-btn {
-      width: 42px;
-      height: 42px;
+      width: 44px;
+      height: 44px;
       background: var(--md-surface-high);
       color: var(--md-on-surface);
     }
@@ -720,10 +713,10 @@
     /* Expressive shape-morphing Play/Pause pill */
     #btn-play {
       height: 46px;
-      min-width: 106px;
-      padding: 0 18px;
+      min-width: 118px;
+      padding: 0 20px;
       border-radius: 999px;
-      font-size: 14px;
+      font-size: 14.5px;
       font-weight: 700;
       letter-spacing: -0.01em;
       background: var(--md-primary);
@@ -738,34 +731,25 @@
       box-shadow: none;
     }
 
-    .wpm-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex: 1;
-      max-width: 230px;
-      justify-content: flex-end;
-    }
-
-    .wpm-badge {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--md-on-secondary-container);
-      background: var(--md-secondary-container);
-      padding: 5px 9px;
+    /* Tappable WPM chip on dock -> opens Settings directly on the WPM tab */
+    #btn-wpm-shortcut {
+      height: 42px;
+      padding: 0 14px;
       border-radius: 999px;
-      min-width: 68px;
-      text-align: center;
+      background: var(--md-secondary-container);
+      color: var(--md-on-secondary-container);
+      font-size: 13px;
+      font-weight: 700;
       font-variant-numeric: tabular-nums;
-      flex-shrink: 0;
+      gap: 6px;
     }
 
-    /* Expressive thick M3 Slider */
+    /* Expressive thick M3 Slider (inside Settings WPM tab) */
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
       width: 100%;
-      height: 12px;
+      height: 14px;
       border-radius: 999px;
       background: var(--md-surface-highest);
       outline: none;
@@ -775,17 +759,17 @@
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 10px;
-      height: 24px;
+      width: 12px;
+      height: 28px;
       border-radius: 999px;
       background: var(--md-primary);
-      border: 2px solid var(--md-bg);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+      border: 2.5px solid var(--md-surface);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
       transition: transform 0.2s var(--spring-fast);
     }
 
     input[type="range"]:active::-webkit-slider-thumb {
-      transform: scaleY(1.18) scaleX(0.92);
+      transform: scaleY(1.16) scaleX(0.92);
     }
 
     /* Floating Material 3 Expressive Pill in Full Screen mode */
@@ -896,6 +880,120 @@
       font-weight: 800;
       font-size: 20px;
       letter-spacing: -0.025em;
+    }
+
+    /* ==================== SETTINGS EXPRESSIVE TABS ==================== */
+    .settings-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 5px;
+      border-radius: 999px;
+      background: var(--md-surface-high);
+      flex-shrink: 0;
+    }
+
+    .settings-tab-btn {
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--md-on-surface-variant);
+      font-size: 13.5px;
+      font-weight: 700;
+      gap: 7px;
+    }
+
+    .settings-tab-btn.selected {
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+      box-shadow: 0 3px 10px color-mix(in srgb, var(--md-primary) 26%, transparent);
+    }
+
+    .settings-panel {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      animation: panelFade 0.24s var(--ease-emphasized) both;
+    }
+
+    .settings-panel.active {
+      display: flex;
+    }
+
+    @keyframes panelFade {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* WPM Tab Hero Card */
+    .wpm-hero-card {
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      border-radius: 26px;
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+    }
+
+    .wpm-hero-value {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    #wpm-hero-num {
+      font-size: 52px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wpm-hero-unit {
+      font-size: 16px;
+      font-weight: 700;
+      opacity: 0.78;
+    }
+
+    #wpm-pace-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--md-on-primary-container) 12%, transparent);
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .wpm-slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .wpm-step-btn {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border-radius: 999px;
+      background: var(--md-surface-high);
+      color: var(--md-on-surface);
+      font-size: 14px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .wpm-range-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--md-on-surface-variant);
+      padding: 0 54px;
     }
 
     /* Library Search & Sort Toolbar */
@@ -1367,10 +1465,10 @@
           </button>
         </div>
 
-        <div class="wpm-group">
-          <input type="range" id="wpm-slider" min="80" max="600" step="10" value="240" aria-label="Reading speed WPM" />
-          <span class="wpm-badge" id="wpm-label">240 WPM</span>
-        </div>
+        <button id="btn-wpm-shortcut" title="Adjust Reading Speed (WPM)">
+          <svg class="icon" style="width:16px;height:16px;" viewBox="0 0 24 24"><path d="M12 14l4-4M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+          <span id="wpm-label">240 WPM</span>
+        </button>
       </div>
     </div>
   </div>
@@ -1441,91 +1539,143 @@
     </div>
   </div>
 
-  <!-- Reading Settings Bottom Sheet -->
+  <!-- Reading Settings Bottom Sheet (with Appearance & Speed WPM Tabs) -->
   <div class="drawer" id="settings-drawer">
     <div class="drawer-sheet">
       <div class="sheet-handle"></div>
       <div class="drawer-header">
-        <span class="drawer-title">Appearance & Reading</span>
+        <span class="drawer-title">Settings</span>
         <button id="close-settings" class="tonal">Done</button>
       </div>
 
-      <div class="settings-card">
-        <div class="setting-row">
-          <span>Surface</span>
-          <div class="segmented-pill" id="theme-group">
-            <button data-theme-val="light" class="selected">Light</button>
-            <button data-theme-val="sepia">Sepia</button>
-            <button data-theme-val="dark">Dark</button>
+      <div class="settings-tabs" id="settings-tabs" role="tablist">
+        <button class="settings-tab-btn selected" data-tab="appearance" role="tab" aria-selected="true">
+          <svg class="icon" style="width:16px;height:16px;" viewBox="0 0 24 24"><path d="M4 20h16M6.5 15l5.5-11 5.5 11M8.8 11h6.4"/></svg>
+          <span>Appearance</span>
+        </button>
+        <button class="settings-tab-btn" data-tab="wpm" role="tab" aria-selected="false">
+          <svg class="icon" style="width:16px;height:16px;" viewBox="0 0 24 24"><path d="M12 14l4-4M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+          <span>Speed (WPM)</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: APPEARANCE & TYPOGRAPHY -->
+      <div class="settings-panel active" id="panel-appearance" role="tabpanel">
+        <div class="settings-card">
+          <div class="setting-row">
+            <span>Surface</span>
+            <div class="segmented-pill" id="theme-group">
+              <button data-theme-val="light" class="selected">Light</button>
+              <button data-theme-val="sepia">Sepia</button>
+              <button data-theme-val="dark">Dark</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span>Color Theme</span>
+            <div class="palette-row" id="palette-group">
+              <button class="palette-swatch selected" data-palette-val="amber" title="Warm Amber" style="background:#D97706;"></button>
+              <button class="palette-swatch" data-palette-val="sage" title="Sage" style="background:#34693F;"></button>
+              <button class="palette-swatch" data-palette-val="lavender" title="Lavender" style="background:#634FA2;"></button>
+              <button class="palette-swatch" data-palette-val="rose" title="Rose" style="background:#9C4057;"></button>
+              <button class="palette-swatch" data-palette-val="ocean" title="Ocean" style="background:#006399;"></button>
+            </div>
           </div>
         </div>
 
-        <div class="setting-row">
-          <span>Color Theme</span>
-          <div class="palette-row" id="palette-group">
-            <button class="palette-swatch selected" data-palette-val="amber" title="Warm Amber" style="background:#D97706;"></button>
-            <button class="palette-swatch" data-palette-val="sage" title="Sage" style="background:#34693F;"></button>
-            <button class="palette-swatch" data-palette-val="lavender" title="Lavender" style="background:#634FA2;"></button>
-            <button class="palette-swatch" data-palette-val="rose" title="Rose" style="background:#9C4057;"></button>
-            <button class="palette-swatch" data-palette-val="ocean" title="Ocean" style="background:#006399;"></button>
+        <div class="settings-card">
+          <div class="setting-row">
+            <span>Upcoming Words</span>
+            <div class="segmented-pill" id="mode-group">
+              <button data-mode-val="ghost" class="selected">Dimmed</button>
+              <button data-mode-val="hidden">Hidden</button>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <span class="setting-label">Text Animation</span>
+            <div class="option-grid" id="anim-group">
+              <button data-anim-val="default" class="selected">Default</button>
+              <button data-anim-val="fade">Fade</button>
+              <button data-anim-val="slide">Slide Up</button>
+              <button data-anim-val="pop">Pop</button>
+              <button data-anim-val="blur">Blur</button>
+              <button data-anim-val="typewriter">Typewriter</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <div class="setting-row">
+            <span>Font Size</span>
+            <div class="segmented-pill">
+              <button id="font-dec" aria-label="Decrease font size">A−</button>
+              <span id="font-size-val" class="font-size-pill" style="display:inline-flex;align-items:center;justify-content:center;">20px</span>
+              <button id="font-inc" aria-label="Increase font size">A+</button>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <span class="setting-label">Font Family</span>
+            <div class="option-grid" id="font-group">
+              <button data-font-val="serif" class="selected" style="font-family:'Newsreader',Georgia,serif;">Serif</button>
+              <button data-font-val="book" style="font-family:'Literata',Palatino,serif;">Book</button>
+              <button data-font-val="sans" style="font-family:'Inter',-apple-system,sans-serif;">Sans</button>
+              <button data-font-val="hyper" style="font-family:'Atkinson Hyperlegible',Verdana,sans-serif;">Legible</button>
+              <button data-font-val="mono" style="font-family:'JetBrains Mono',ui-monospace,monospace;">Mono</button>
+              <button data-font-val="typewriter" style="font-family:'Courier Prime','Courier New',monospace;">Typewriter</button>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <div class="setting-block-header">
+              <span class="setting-label">Custom Fonts</span>
+              <label class="btn-label primary-container" for="font-file-input" title="Import .ttf, .otf, .woff, .woff2">
+                <svg class="icon" style="width:15px;height:15px;" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                <span>Add Font</span>
+              </label>
+              <input type="file" id="font-file-input" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2,*/*" multiple />
+            </div>
+            <div class="custom-font-list" id="custom-font-list"></div>
           </div>
         </div>
       </div>
 
-      <div class="settings-card">
-        <div class="setting-row">
-          <span>Upcoming Words</span>
-          <div class="segmented-pill" id="mode-group">
-            <button data-mode-val="ghost" class="selected">Dimmed</button>
-            <button data-mode-val="hidden">Hidden</button>
+      <!-- TAB 2: READING SPEED (WPM) -->
+      <div class="settings-panel" id="panel-wpm" role="tabpanel">
+        <div class="wpm-hero-card">
+          <div class="wpm-hero-value">
+            <span id="wpm-hero-num">240</span>
+            <span class="wpm-hero-unit">WPM</span>
+          </div>
+          <span id="wpm-pace-tag">Steady Reading</span>
+        </div>
+
+        <div class="settings-card">
+          <span class="setting-label">Fine-Tune Speed</span>
+          <div class="wpm-slider-row">
+            <button id="wpm-dec" class="wpm-step-btn" title="Decrease by 10 WPM">−10</button>
+            <input type="range" id="wpm-slider" min="80" max="600" step="10" value="240" aria-label="Reading speed WPM" />
+            <button id="wpm-inc" class="wpm-step-btn" title="Increase by 10 WPM">+10</button>
+          </div>
+          <div class="wpm-range-labels">
+            <span>80 WPM</span>
+            <span>600 WPM</span>
           </div>
         </div>
 
-        <div class="setting-block">
-          <span class="setting-label">Text Animation</span>
-          <div class="option-grid" id="anim-group">
-            <button data-anim-val="default" class="selected">Default</button>
-            <button data-anim-val="fade">Fade</button>
-            <button data-anim-val="slide">Slide Up</button>
-            <button data-anim-val="pop">Pop</button>
-            <button data-anim-val="blur">Blur</button>
-            <button data-anim-val="typewriter">Typewriter</button>
+        <div class="settings-card">
+          <div class="setting-block">
+            <span class="setting-label">Quick Presets</span>
+            <div class="option-grid" id="wpm-presets">
+              <button data-wpm-val="150">150 WPM</button>
+              <button data-wpm-val="200">200 WPM</button>
+              <button data-wpm-val="240" class="selected">240 WPM</button>
+              <button data-wpm-val="300">300 WPM</button>
+              <button data-wpm-val="400">400 WPM</button>
+              <button data-wpm-val="500">500 WPM</button>
+            </div>
           </div>
-        </div>
-      </div>
-
-      <div class="settings-card">
-        <div class="setting-row">
-          <span>Font Size</span>
-          <div class="segmented-pill">
-            <button id="font-dec" aria-label="Decrease font size">A−</button>
-            <span id="font-size-val" class="font-size-pill" style="display:inline-flex;align-items:center;justify-content:center;">20px</span>
-            <button id="font-inc" aria-label="Increase font size">A+</button>
-          </div>
-        </div>
-
-        <div class="setting-block">
-          <span class="setting-label">Font Family</span>
-          <div class="option-grid" id="font-group">
-            <button data-font-val="serif" class="selected" style="font-family:'Newsreader',Georgia,serif;">Serif</button>
-            <button data-font-val="book" style="font-family:'Literata',Palatino,serif;">Book</button>
-            <button data-font-val="sans" style="font-family:'Inter',-apple-system,sans-serif;">Sans</button>
-            <button data-font-val="hyper" style="font-family:'Atkinson Hyperlegible',Verdana,sans-serif;">Legible</button>
-            <button data-font-val="mono" style="font-family:'JetBrains Mono',ui-monospace,monospace;">Mono</button>
-            <button data-font-val="typewriter" style="font-family:'Courier Prime','Courier New',monospace;">Typewriter</button>
-          </div>
-        </div>
-
-        <div class="setting-block">
-          <div class="setting-block-header">
-            <span class="setting-label">Custom Fonts</span>
-            <label class="btn-label primary-container" for="font-file-input" title="Import .ttf, .otf, .woff, .woff2">
-              <svg class="icon" style="width:15px;height:15px;" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-              <span>Add Font</span>
-            </label>
-            <input type="file" id="font-file-input" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2,*/*" multiple />
-          </div>
-          <div class="custom-font-list" id="custom-font-list"></div>
         </div>
       </div>
     </div>
@@ -1576,7 +1726,7 @@
             },
             {
               type: 'text',
-              text: "Open Settings to try Material You color themes, import custom fonts, or switch text appearing animations."
+              text: "Tap the WPM chip on the dock or open Settings to fine-tune reading speed in the dedicated Speed (WPM) tab."
             }
           ]
         },
@@ -1618,7 +1768,8 @@
       librarySearchQuery: '',
       librarySort: 'az',
       customFonts: [],
-      loadedFontFaces: {}
+      loadedFontFaces: {},
+      activeSettingsTab: 'appearance'
     };
 
     const els = {
@@ -1632,8 +1783,11 @@
       fabPlay: document.getElementById('fab-play'),
       btnPrevCh: document.getElementById('btn-prev-ch'),
       btnNextCh: document.getElementById('btn-next-ch'),
+      btnWpmShortcut: document.getElementById('btn-wpm-shortcut'),
       wpmSlider: document.getElementById('wpm-slider'),
       wpmLabel: document.getElementById('wpm-label'),
+      wpmHeroNum: document.getElementById('wpm-hero-num'),
+      wpmPaceTag: document.getElementById('wpm-pace-tag'),
       fileInput: document.getElementById('file-input'),
       fontFileInput: document.getElementById('font-file-input'),
       customFontList: document.getElementById('custom-font-list'),
@@ -1645,6 +1799,8 @@
       tocDrawer: document.getElementById('toc-drawer'),
       tocList: document.getElementById('toc-list'),
       settingsDrawer: document.getElementById('settings-drawer'),
+      panelAppearance: document.getElementById('panel-appearance'),
+      panelWpm: document.getElementById('panel-wpm'),
       fontSizeVal: document.getElementById('font-size-val'),
       lightbox: document.getElementById('image-lightbox'),
       lightboxImg: document.getElementById('lightbox-img'),
@@ -1927,7 +2083,7 @@
       }
     }
 
-    // ==================== SETTINGS & PROGRESS PERSISTENCE ====================
+    // ==================== SETTINGS, WPM TAB & PERSISTENCE ====================
     function saveSettings() {
       try {
         localStorage.setItem('lumina_settings', JSON.stringify({
@@ -1943,6 +2099,15 @@
       } catch (_) {}
     }
 
+    function getWpmPaceDescriptor(wpm) {
+      if (wpm <= 140) return 'Slow & Deliberate';
+      if (wpm <= 210) return 'Relaxed Pace';
+      if (wpm <= 290) return 'Steady Reading';
+      if (wpm <= 390) return 'Brisk Flow';
+      if (wpm <= 490) return 'Fast Focus';
+      return 'Speed Reading';
+    }
+
     function updateSliderVisual() {
       const min = Number(els.wpmSlider.min);
       const max = Number(els.wpmSlider.max);
@@ -1951,11 +2116,42 @@
       els.wpmSlider.style.background = `linear-gradient(to right, var(--md-primary) 0%, var(--md-primary) ${pct}%, var(--md-surface-highest) ${pct}%, var(--md-surface-highest) 100%)`;
     }
 
+    function applyWpm(val, persist = true) {
+      const clamped = Math.max(80, Math.min(600, Math.round(Number(val) / 10) * 10));
+      state.wpm = clamped;
+      els.wpmSlider.value = clamped;
+      els.wpmLabel.textContent = `${clamped} WPM`;
+      els.wpmHeroNum.textContent = String(clamped);
+      els.wpmPaceTag.textContent = getWpmPaceDescriptor(clamped);
+      document.querySelectorAll('#wpm-presets button').forEach(b => {
+        b.classList.toggle('selected', Number(b.dataset.wpmVal) === clamped);
+      });
+      updateSliderVisual();
+      if (persist) saveSettings();
+    }
+
+    function switchSettingsTab(tabName) {
+      state.activeSettingsTab = tabName;
+      document.querySelectorAll('#settings-tabs .settings-tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle('selected', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      els.panelAppearance.classList.toggle('active', tabName === 'appearance');
+      els.panelWpm.classList.toggle('active', tabName === 'wpm');
+    }
+
+    function openSettingsModal(tabName = 'appearance') {
+      renderCustomFontsUI();
+      switchSettingsTab(tabName);
+      els.settingsDrawer.classList.add('open');
+    }
+
     function loadSettings() {
       try {
         const raw = localStorage.getItem('lumina_settings');
         if (!raw) {
-          updateSliderVisual();
+          applyWpm(state.wpm, false);
           return;
         }
         const s = JSON.parse(raw);
@@ -1969,12 +2165,13 @@
           applyLibrarySort(s.librarySort, false);
         }
         if (s.wpm) {
-          state.wpm = Number(s.wpm);
-          els.wpmSlider.value = state.wpm;
-          els.wpmLabel.textContent = state.wpm + ' WPM';
+          applyWpm(s.wpm, false);
+        } else {
+          applyWpm(state.wpm, false);
         }
-      } catch (_) {}
-      updateSliderVisual();
+      } catch (_) {
+        applyWpm(state.wpm, false);
+      }
     }
 
     function computeBookProgressPct() {
@@ -3205,11 +3402,20 @@
       if (state.chapterIndex < state.book.chapters.length - 1) await transitionToChapter(state.chapterIndex + 1, -1, false);
     });
 
-    els.wpmSlider.addEventListener('input', e => {
-      state.wpm = Number(e.target.value);
-      els.wpmLabel.textContent = state.wpm + ' WPM';
-      updateSliderVisual();
-      saveSettings();
+    // Dock WPM pill opens Settings directly on the Speed (WPM) tab
+    els.btnWpmShortcut.addEventListener('click', () => openSettingsModal('wpm'));
+
+    // Settings tabs
+    document.querySelectorAll('#settings-tabs .settings-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchSettingsTab(btn.dataset.tab));
+    });
+
+    // WPM tab controls
+    els.wpmSlider.addEventListener('input', e => applyWpm(e.target.value));
+    document.getElementById('wpm-dec').addEventListener('click', () => applyWpm(state.wpm - 10));
+    document.getElementById('wpm-inc').addEventListener('click', () => applyWpm(state.wpm + 10));
+    document.querySelectorAll('#wpm-presets button').forEach(btn => {
+      btn.addEventListener('click', () => applyWpm(btn.dataset.wpmVal));
     });
 
     els.progressWrap.addEventListener('click', e => {
@@ -3261,10 +3467,7 @@
     document.getElementById('close-toc').addEventListener('click', () => els.tocDrawer.classList.remove('open'));
     els.tocDrawer.addEventListener('click', e => { if (e.target === els.tocDrawer) els.tocDrawer.classList.remove('open'); });
 
-    document.getElementById('btn-settings').addEventListener('click', () => {
-      renderCustomFontsUI();
-      els.settingsDrawer.classList.add('open');
-    });
+    document.getElementById('btn-settings').addEventListener('click', () => openSettingsModal('appearance'));
     document.getElementById('close-settings').addEventListener('click', () => els.settingsDrawer.classList.remove('open'));
     els.settingsDrawer.addEventListener('click', e => { if (e.target === els.settingsDrawer) els.settingsDrawer.classList.remove('open'); });
 
