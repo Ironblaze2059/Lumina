@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Lumina — Animated EPUB Reader</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -50,11 +50,16 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
+    html, body {
+      height: 100%;
+      width: 100%;
+    }
+
     body {
       background: var(--bg);
       color: var(--text);
       font-family: var(--font-ui);
-      height: 100vh;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -65,11 +70,22 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 12px;
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px 12px;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
       gap: 8px;
       z-index: 20;
+      transition: transform 0.24s ease, opacity 0.24s ease;
+    }
+
+    body.immersive header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      transform: translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
     }
 
     .brand {
@@ -133,7 +149,7 @@
     #reader-container {
       flex: 1;
       overflow-y: auto;
-      padding: 28px 20px 45vh 20px;
+      padding: calc(28px + env(safe-area-inset-top, 0px)) 20px 45vh 20px;
       scroll-behavior: smooth;
     }
 
@@ -164,6 +180,7 @@
       padding: 40px 16px;
     }
 
+    /* ==================== WORD ANIMATIONS ==================== */
     .word {
       display: inline;
       border-radius: 4px;
@@ -177,11 +194,71 @@
     .word.revealed { color: var(--text); opacity: 1; }
     .word.active { color: var(--text); background: var(--accent-soft); opacity: 1; }
 
+    /* Fade: gentle fade without highlight box */
+    body[data-anim="fade"] .word.active {
+      background: transparent;
+      animation: animFade 0.34s ease-out both;
+    }
+    @keyframes animFade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* Slide Up: words glide upward into place */
+    body[data-anim="slide"] .word.active {
+      display: inline-block;
+      background: var(--accent-soft);
+      animation: animSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes animSlideUp {
+      from { opacity: 0; transform: translateY(7px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Pop: subtle elastic scale-in */
+    body[data-anim="pop"] .word.active {
+      display: inline-block;
+      background: var(--accent-soft);
+      animation: animPop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+    @keyframes animPop {
+      from { opacity: 0; transform: scale(0.82); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Blur Focus: sharpens from soft blur */
+    body[data-anim="blur"] .word.active {
+      display: inline-block;
+      background: transparent;
+      animation: animBlur 0.3s ease-out both;
+    }
+    @keyframes animBlur {
+      from { opacity: 0.15; filter: blur(4px); }
+      to { opacity: 1; filter: blur(0); }
+    }
+
+    /* Typewriter: crisp snap with cursor underline */
+    body[data-anim="typewriter"] .word {
+      transition: none;
+    }
+    body[data-anim="typewriter"] .word.active {
+      background: transparent;
+      border-bottom: 2px solid var(--accent);
+      border-radius: 0;
+    }
+
+    /* ==================== PROGRESS & FOOTER ==================== */
     #progress-wrap {
       height: 6px;
       background: var(--border);
       cursor: pointer;
       position: relative;
+      transition: opacity 0.24s ease;
+    }
+
+    body.immersive #progress-wrap {
+      height: 3px;
+      opacity: 0.55;
     }
 
     #progress-fill {
@@ -194,11 +271,44 @@
     footer {
       background: var(--surface);
       border-top: 1px solid var(--border);
-      padding: 10px 14px;
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)) 14px;
       display: flex;
       flex-direction: column;
       gap: 8px;
       z-index: 20;
+      transition: transform 0.24s ease, opacity 0.24s ease;
+    }
+
+    body.immersive footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      transform: translateY(100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Floating subtle controls when in immersive full screen */
+    #immersive-fab {
+      position: fixed;
+      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+      right: 16px;
+      display: none;
+      gap: 8px;
+      z-index: 30;
+    }
+
+    body.immersive #immersive-fab {
+      display: flex;
+    }
+
+    #immersive-fab button {
+      background: var(--surface);
+      opacity: 0.78;
+      border-radius: 999px;
+      padding: 8px 13px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
     }
 
     .controls-row {
@@ -229,6 +339,7 @@
 
     input[type="range"] { width: 100%; accent-color: var(--accent); }
 
+    /* ==================== DRAWERS ==================== */
     .drawer {
       position: fixed;
       inset: 0;
@@ -246,10 +357,10 @@
       color: var(--text);
       width: 100%;
       max-width: 540px;
-      max-height: 80vh;
+      max-height: 82vh;
       border-radius: 16px 16px 0 0;
       border-top: 1px solid var(--border);
-      padding: 16px;
+      padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)) 16px;
       display: flex;
       flex-direction: column;
       gap: 14px;
@@ -300,9 +411,7 @@
       transition: border-color 0.15s ease;
     }
 
-    .library-card.active-book {
-      border-color: var(--accent);
-    }
+    .library-card.active-book { border-color: var(--accent); }
 
     .library-info {
       min-width: 0;
@@ -382,19 +491,19 @@
 
     .btn-group { display: flex; gap: 6px; }
 
-    .font-grid {
+    .option-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 6px;
     }
 
-    .font-grid button {
+    .option-grid button {
       padding: 9px 6px;
       font-size: 13px;
     }
 
     .btn-group button.selected,
-    .font-grid button.selected {
+    .option-grid button.selected {
       background: var(--accent);
       color: #fff;
       border-color: var(--accent);
@@ -403,7 +512,7 @@
     #file-input { display: none; }
   </style>
 </head>
-<body data-theme="light">
+<body data-theme="light" data-anim="default">
 
   <header>
     <div class="brand">
@@ -416,6 +525,7 @@
       <input type="file" id="file-input" accept=".epub,application/epub+zip,*/*" />
       <button id="btn-toc" title="Chapters">Ch</button>
       <button id="btn-settings" title="Settings">Aa</button>
+      <button id="btn-fullscreen" title="Full Screen">⛶</button>
     </div>
   </header>
 
@@ -440,6 +550,12 @@
       </div>
     </div>
   </footer>
+
+  <!-- Floating controls in Full Screen mode -->
+  <div id="immersive-fab">
+    <button id="fab-play">▶</button>
+    <button id="fab-exit">✕ UI</button>
+  </div>
 
   <!-- Library Drawer -->
   <div class="drawer" id="library-drawer">
@@ -491,6 +607,18 @@
         </div>
       </div>
 
+      <div class="setting-block">
+        <span>Text Animation</span>
+        <div class="option-grid" id="anim-group">
+          <button data-anim-val="default" class="selected">Default</button>
+          <button data-anim-val="fade">Fade</button>
+          <button data-anim-val="slide">Slide Up</button>
+          <button data-anim-val="pop">Pop</button>
+          <button data-anim-val="blur">Blur</button>
+          <button data-anim-val="typewriter">Typewriter</button>
+        </div>
+      </div>
+
       <div class="setting-row">
         <span>Font Size</span>
         <div class="btn-group">
@@ -502,7 +630,7 @@
 
       <div class="setting-block">
         <span>Font Family</span>
-        <div class="font-grid" id="font-group">
+        <div class="option-grid" id="font-group">
           <button data-font-val="serif" class="selected" style="font-family:'Newsreader',Georgia,serif;">Serif</button>
           <button data-font-val="book" style="font-family:'Literata',Palatino,serif;">Book</button>
           <button data-font-val="sans" style="font-family:'Inter',-apple-system,sans-serif;">Sans</button>
@@ -533,16 +661,15 @@
           title: "Chapter 1: One Word at a Time",
           paragraphs: [
             "Welcome to Lumina. Tap Play below to watch each word appear in sequence while the page glides smoothly to every new line.",
-            "Modern screens invite our eyes to dart across paragraphs in a restless zigzag. By pacing each word with subtle pauses at commas and periods, your focus settles into a steady, effortless rhythm.",
-            "Tap any word on the page to jump directly to it, or tap + EPUB in the top bar to load any book from your device. Opened books are automatically saved in your Library along with your reading progress."
+            "Tap the Full Screen button (⛶) in the top-right corner to hide the bars for a distraction-free full-screen experience.",
+            "Open Settings (Aa) to switch between six text appearing animations—Default, Fade, Slide Up, Pop, Blur, and Typewriter—or pick your favorite reading font."
           ]
         },
         {
           title: "Chapter 2: Rhythm and Cadence",
           paragraphs: [
             "Good prose has a heartbeat. Short sentences snap forward; longer, reflective clauses slow down to let an image settle in the mind.",
-            "Try switching fonts in Settings—choose from Serif, Book, Sans, Atkinson Hyperlegible, JetBrains Mono, or Typewriter to match whatever you are reading.",
-            "Every time you pause, change chapters, or close the app, Lumina remembers your exact spot so you can pick up right where you left off."
+            "Every EPUB you open is saved in your Library automatically, and Lumina remembers your exact chapter and word position."
           ]
         }
       ]
@@ -559,8 +686,10 @@
       wpm: 240,
       theme: 'light',
       upcomingMode: 'ghost',
+      anim: 'default',
       fontSize: 20,
       fontKey: 'serif',
+      immersive: false,
       lastLineTop: null
     };
 
@@ -571,6 +700,7 @@
       progressWrap: document.getElementById('progress-wrap'),
       progressFill: document.getElementById('progress-fill'),
       btnPlay: document.getElementById('btn-play'),
+      fabPlay: document.getElementById('fab-play'),
       btnPrevCh: document.getElementById('btn-prev-ch'),
       btnNextCh: document.getElementById('btn-next-ch'),
       wpmSlider: document.getElementById('wpm-slider'),
@@ -671,6 +801,7 @@
         localStorage.setItem('lumina_settings', JSON.stringify({
           theme: state.theme,
           upcomingMode: state.upcomingMode,
+          anim: state.anim,
           fontSize: state.fontSize,
           fontKey: state.fontKey,
           wpm: state.wpm
@@ -685,6 +816,7 @@
         const s = JSON.parse(raw);
         if (s.theme) applyTheme(s.theme, false);
         if (s.upcomingMode) applyUpcomingMode(s.upcomingMode, false);
+        if (s.anim) applyAnim(s.anim, false);
         if (s.fontSize) applyFontSize(s.fontSize, false);
         if (s.fontKey && FONTS[s.fontKey]) applyFont(s.fontKey, false);
         if (s.wpm) {
@@ -738,7 +870,7 @@
       }
     }
 
-    // ==================== APPEARANCE HELPERS ====================
+    // ==================== APPEARANCE & FULLSCREEN HELPERS ====================
     function applyTheme(val, persist = true) {
       state.theme = val;
       document.body.dataset.theme = val;
@@ -758,6 +890,13 @@
       if (persist) saveSettings();
     }
 
+    function applyAnim(val, persist = true) {
+      state.anim = val;
+      document.body.dataset.anim = val;
+      document.querySelectorAll('#anim-group button').forEach(b => b.classList.toggle('selected', b.dataset.animVal === val));
+      if (persist) saveSettings();
+    }
+
     function applyFontSize(size, persist = true) {
       state.fontSize = Math.max(14, Math.min(34, Number(size)));
       document.documentElement.style.setProperty('--font-size', state.fontSize + 'px');
@@ -771,6 +910,16 @@
       document.documentElement.style.setProperty('--font-body', FONTS[key]);
       document.querySelectorAll('#font-group button').forEach(b => b.classList.toggle('selected', b.dataset.fontVal === key));
       if (persist) saveSettings();
+    }
+
+    function setImmersive(on) {
+      state.immersive = on;
+      document.body.classList.toggle('immersive', on);
+      if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else if (!on && document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
     }
 
     // ==================== EPUB PARSING ====================
@@ -837,7 +986,6 @@
       const titleMap = {};
       try {
         const parser = new DOMParser();
-        // EPUB 3 nav
         const navItem = opfDoc.querySelector('manifest item[properties*="nav"]');
         if (navItem) {
           const navPath = resolveZipPath(baseDir, navItem.getAttribute('href'));
@@ -852,7 +1000,6 @@
             });
           }
         }
-        // EPUB 2 NCX fallback
         if (Object.keys(titleMap).length === 0) {
           const ncxItem = opfDoc.querySelector('manifest item[media-type="application/x-dtbncx+xml"]');
           if (ncxItem) {
@@ -929,7 +1076,6 @@
 
         state.book = { id: bookId, title, zip, chapters };
 
-        // Save or update book in IndexedDB Library
         const existingProgress = savedRecord || getSavedProgress(bookId);
         const resumeChapter = existingProgress?.chapterIndex || 0;
         const resumeWord = existingProgress?.wordIndex ?? -1;
@@ -1014,7 +1160,8 @@
           span.textContent = tok;
           const idx = state.words.length;
           span.dataset.idx = idx;
-          span.addEventListener('click', () => {
+          span.addEventListener('click', (e) => {
+            e.stopPropagation();
             jumpToWord(idx);
             saveProgressNow();
           });
@@ -1099,18 +1246,23 @@
       state.timer = setTimeout(step, getDelayMs(current.textContent));
     }
 
+    function syncPlayButtons() {
+      els.btnPlay.textContent = state.playing ? '⏸ Pause' : '▶ Play';
+      els.fabPlay.textContent = state.playing ? '⏸' : '▶';
+    }
+
     function play() {
       if (state.playing) return;
       if (state.wordIndex >= state.words.length - 1) {
         renderChapter(state.chapterIndex, -1).then(() => {
           state.playing = true;
-          els.btnPlay.textContent = '⏸ Pause';
+          syncPlayButtons();
           step();
         });
         return;
       }
       state.playing = true;
-      els.btnPlay.textContent = '⏸ Pause';
+      syncPlayButtons();
       step();
     }
 
@@ -1118,7 +1270,7 @@
       const wasPlaying = state.playing;
       state.playing = false;
       clearTimeout(state.timer);
-      els.btnPlay.textContent = '▶ Play';
+      syncPlayButtons();
       if (wasPlaying) saveProgressNow();
     }
 
@@ -1226,7 +1378,6 @@
         });
       }
 
-      // Built-in sample book shortcut
       const sampleCard = document.createElement('div');
       sampleCard.className = 'library-card' + (state.book.id === 'sample-book' ? ' active-book' : '');
       sampleCard.innerHTML = `
@@ -1247,6 +1398,10 @@
 
     // ==================== EVENT WIRING ====================
     els.btnPlay.addEventListener('click', () => state.playing ? pause() : play());
+    els.fabPlay.addEventListener('click', () => state.playing ? pause() : play());
+    document.getElementById('btn-fullscreen').addEventListener('click', () => setImmersive(!state.immersive));
+    document.getElementById('fab-exit').addEventListener('click', () => setImmersive(false));
+
     els.btnPrevCh.addEventListener('click', async () => {
       await renderChapter(state.chapterIndex - 1, -1);
       saveProgressNow();
@@ -1299,6 +1454,10 @@
       btn.addEventListener('click', () => applyUpcomingMode(btn.dataset.modeVal));
     });
 
+    document.querySelectorAll('#anim-group button').forEach(btn => {
+      btn.addEventListener('click', () => applyAnim(btn.dataset.animVal));
+    });
+
     document.getElementById('font-dec').addEventListener('click', () => applyFontSize(state.fontSize - 2));
     document.getElementById('font-inc').addEventListener('click', () => applyFontSize(state.fontSize + 2));
 
@@ -1308,6 +1467,7 @@
 
     document.addEventListener('keydown', e => {
       if (e.code === 'Space') { e.preventDefault(); state.playing ? pause() : play(); }
+      if (e.code === 'Escape' && state.immersive) setImmersive(false);
     });
 
     document.addEventListener('visibilitychange', () => {
