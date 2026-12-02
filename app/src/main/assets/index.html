@@ -313,7 +313,7 @@
       padding: 40px 16px;
     }
 
-    /* ==================== WORD ANIMATIONS ==================== */
+    /* ==================== WORD ANIMATIONS & STYLED LETTERS ==================== */
     .word {
       display: inline;
       border-radius: 4px;
@@ -326,6 +326,23 @@
     .word.upcoming.mode-hidden { opacity: 0; }
     .word.revealed { color: var(--text); opacity: 1; }
     .word.active { color: var(--text); background: var(--accent-soft); opacity: 1; }
+
+    /* Preserves per-letter EPUB font-size & color whether animation is running or not */
+    .char-styled {
+      display: inline;
+      line-height: 1.15;
+      transition: opacity 0.16s ease;
+    }
+
+    .word.upcoming.mode-ghost .char-styled {
+      opacity: 0.65;
+    }
+
+    body.not-started .word.upcoming.mode-ghost .char-styled,
+    .word.revealed .char-styled,
+    .word.active .char-styled {
+      opacity: 1;
+    }
 
     body[data-anim="fade"] .word.active {
       background: transparent;
@@ -639,7 +656,7 @@
     #file-input { display: none; }
   </style>
 </head>
-<body data-theme="light" data-anim="default">
+<body data-theme="light" data-anim="default" class="not-started">
 
   <header>
     <div class="brand">
@@ -800,9 +817,29 @@
         {
           title: "Chapter 1: One Word at a Time",
           blocks: [
-            { type: 'text', text: "Welcome to Lumina. Tap Play below to watch each word appear in sequence while the page glides smoothly to every new line." },
-            { type: 'text', text: "When a chapter contains both images and text, Lumina now scrolls slowly through each image so you can take it in, then automatically returns to its normal scroll speed as the text animation resumes." },
-            { type: 'text', text: "Open Settings (Aa) to switch between six text appearing animations or pick your favorite reading font." }
+            {
+              type: 'text',
+              segments: [
+                { text: "W", color: "#D97706", fontScale: 1.65, vAlign: null },
+                { text: "elcome to Lumina. Tap Play below to watch each word appear in sequence while the page glides smoothly to every new line.", color: null, fontScale: null, vAlign: null }
+              ]
+            },
+            {
+              type: 'text',
+              segments: [
+                { text: "If an EPUB styles specific letters with a custom ", color: null, fontScale: null, vAlign: null },
+                { text: "c", color: "#E11D48", fontScale: 1.35, vAlign: null },
+                { text: "o", color: "#D97706", fontScale: 1.35, vAlign: null },
+                { text: "l", color: "#16A34A", fontScale: 1.35, vAlign: null },
+                { text: "o", color: "#2563EB", fontScale: 1.35, vAlign: null },
+                { text: "r", color: "#9333EA", fontScale: 1.35, vAlign: null },
+                { text: " or font size, those letters keep their exact styling whether playback is running or paused—while the rest of the text follows your Font Settings.", color: null, fontScale: null, vAlign: null }
+              ]
+            },
+            {
+              type: 'text',
+              text: "Open Settings (Aa) to switch between six text appearing animations or pick your favorite reading font."
+            }
           ]
         },
         {
@@ -1083,7 +1120,6 @@
         cancelAnimationFrame(state.imageScrollRaf);
         state.imageScrollRaf = null;
       }
-      // Restore default smooth scroll speed for text
       els.container.style.scrollBehavior = 'smooth';
     }
 
@@ -1132,8 +1168,6 @@
       }, IMAGE_LINGER_MS);
     }
 
-    // Slowly scrolls through a list of image figures in a mixed image+text chapter,
-    // then restores the default scroll speed and calls onComplete.
     function slowScrollThroughImages(figures, onComplete) {
       if (!figures || figures.length === 0) {
         onComplete();
@@ -1150,15 +1184,12 @@
       const viewH = els.container.clientHeight;
       const maxScroll = Math.max(0, els.container.scrollHeight - viewH);
 
-      // Target: pan gently past the bottom of the image group so the following text is ready
       const idealTarget = Math.max(figTop - viewH * 0.15, figBottom - viewH * 0.55);
       const targetY = Math.max(startY, Math.min(maxScroll, idealTarget));
       const distance = Math.abs(targetY - startY);
 
-      // Slow editorial pan (~14ms per pixel, clamped between 2.8s and 6.5s)
       const duration = Math.max(2800, Math.min(6500, distance * 14));
 
-      // Disable CSS smooth scrolling during custom frame-by-frame slow pan
       els.container.style.scrollBehavior = 'auto';
       els.lingerBarTrack.style.display = 'block';
       els.lingerBarFill.style.width = '0%';
@@ -1188,7 +1219,6 @@
         if (t < 1) {
           state.imageScrollRaf = requestAnimationFrame(animate);
         } else {
-          // Restore default scroll speed before resuming text animation
           clearLinger();
           state.lastLineTop = null;
           onComplete();
@@ -1223,7 +1253,7 @@
       els.lightbox.classList.add('open');
     }
 
-    // ==================== EPUB PARSING ====================
+    // ==================== EPUB PARSING (WITH PER-LETTER FONT-SIZE & COLOR) ====================
     function resolveZipPath(baseDir, href) {
       if (!href) return '';
       if (/^(data:|https?:)/i.test(href.trim())) return href.trim();
@@ -1255,91 +1285,250 @@
       return match[1].replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/\s+/g, ' ').trim();
     }
 
-    function extractBlocksFromHtml(html, chapterDir) {
+    function isChromaticColor(rgbStr) {
+      const m = (rgbStr || '').match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+      if (!m) return false;
+      const r = Number(m[1]), g = Number(m[2]), b = Number(m[3]);
+      return (Math.max(r, g, b) - Math.min(r, g, b)) > 25;
+    }
+
+    function sanitizeEpubCss(cssText) {
+      if (!cssText) return '';
+      return cssText
+        .replace(/@import\s+[^;]+;/gi, '')
+        .replace(/url\(\s*['"]?(?!data:)[^)'"]*['"]?\s*\)/gi, 'none');
+    }
+
+    async function collectChapterStylesheets(doc, chapterDir, zip) {
+      const sheets = [];
+      doc.querySelectorAll('style').forEach(s => {
+        if (s.textContent) sheets.push(sanitizeEpubCss(s.textContent));
+      });
+      if (zip) {
+        const links = Array.from(doc.querySelectorAll('link[rel~="stylesheet"][href]'));
+        for (const link of links) {
+          const href = link.getAttribute('href');
+          const cssPath = resolveZipPath(chapterDir, href);
+          const entry = findZipEntry(zip, cssPath);
+          if (entry) {
+            try {
+              const cssText = await entry.async('text');
+              sheets.push(sanitizeEpubCss(cssText));
+            } catch (_) {}
+          }
+        }
+      }
+      return sheets;
+    }
+
+    async function extractBlocksFromHtml(html, chapterDir, zip) {
       const parser = new DOMParser();
       const doc = parser.parseFromString(html, 'text/html');
+      const stylesheets = await collectChapterStylesheets(doc, chapterDir, zip);
       doc.querySelectorAll('script, style, noscript, head').forEach(el => el.remove());
 
-      const body = doc.body || doc.documentElement;
-      if (!body) return [];
+      const rawBody = doc.body || doc.documentElement;
+      if (!rawBody) return [];
 
-      const BLOCK_TAGS = new Set([
-        'P', 'DIV', 'SECTION', 'ARTICLE', 'MAIN', 'HEADER', 'FOOTER', 'ASIDE',
-        'BLOCKQUOTE', 'UL', 'OL', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
-        'PRE', 'DL', 'DT', 'DD', 'TABLE', 'TR', 'TD', 'TH', 'FIGURE', 'FIGCAPTION', 'HR'
-      ]);
+      // Mount an isolated offscreen Shadow DOM so the browser computes exact EPUB CSS rules
+      // (both linked stylesheets, <style> tags, <font>, and inline style attributes)
+      const BASE_PX = 20;
+      const host = document.createElement('div');
+      host.style.cssText = `position:fixed;left:-99999px;top:0;width:680px;visibility:hidden;pointer-events:none;font-size:${BASE_PX}px;line-height:1.85;color:rgb(17,24,39);`;
+      const shadow = host.attachShadow({ mode: 'open' });
+
+      if (stylesheets.length > 0) {
+        const styleEl = document.createElement('style');
+        styleEl.textContent = stylesheets.join('\n');
+        shadow.appendChild(styleEl);
+      }
+
+      const sandboxBody = rawBody.cloneNode(true);
+      shadow.appendChild(sandboxBody);
+      document.body.appendChild(host);
 
       const blocks = [];
 
-      function pushText(raw) {
-        const cleaned = raw.replace(/\s+/g, ' ').trim();
-        if (cleaned.length > 0) blocks.push({ type: 'text', text: cleaned });
-      }
+      try {
+        const bodyCs = getComputedStyle(sandboxBody);
+        const bodyFontPx = parseFloat(bodyCs.fontSize) || BASE_PX;
+        const bodyColor = bodyCs.color || 'rgb(17, 24, 39)';
 
-      function pushImage(href, alt = '') {
-        if (!href) return;
-        const zipPath = resolveZipPath(chapterDir, href);
-        if (zipPath) blocks.push({ type: 'image', zipPath, alt: (alt || '').trim() });
-      }
+        const BLOCK_TAGS = new Set([
+          'P', 'DIV', 'SECTION', 'ARTICLE', 'MAIN', 'HEADER', 'FOOTER', 'ASIDE',
+          'BLOCKQUOTE', 'UL', 'OL', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
+          'PRE', 'DL', 'DT', 'DD', 'TABLE', 'TR', 'TD', 'TH', 'FIGURE', 'FIGCAPTION', 'HR'
+        ]);
 
-      function hasStructuredDescendant(el) {
-        for (const child of el.children) {
-          const tag = child.tagName.toUpperCase();
-          if (tag === 'IMG' || tag === 'SVG' || tag === 'IMAGE' || BLOCK_TAGS.has(tag) || hasStructuredDescendant(child)) {
-            return true;
+        function hasStructuredDescendant(el) {
+          for (const child of el.children) {
+            const tag = child.tagName.toUpperCase();
+            if (tag === 'IMG' || tag === 'SVG' || tag === 'IMAGE' || BLOCK_TAGS.has(tag) || hasStructuredDescendant(child)) {
+              return true;
+            }
+          }
+          return false;
+        }
+
+        function pushSegments(segments) {
+          const cleaned = [];
+          let hasNonSpace = false;
+          for (const seg of segments) {
+            const normalized = seg.text.replace(/\s+/g, ' ');
+            if (!normalized) continue;
+            if (normalized.trim().length > 0) hasNonSpace = true;
+            if (cleaned.length > 0 &&
+                cleaned[cleaned.length - 1].color === seg.color &&
+                cleaned[cleaned.length - 1].fontScale === seg.fontScale &&
+                cleaned[cleaned.length - 1].vAlign === seg.vAlign) {
+              cleaned[cleaned.length - 1].text += normalized;
+            } else {
+              cleaned.push({
+                text: normalized,
+                color: seg.color,
+                fontScale: seg.fontScale,
+                vAlign: seg.vAlign
+              });
+            }
+          }
+          if (!hasNonSpace) return;
+          cleaned[0].text = cleaned[0].text.replace(/^\s+/, '');
+          cleaned[cleaned.length - 1].text = cleaned[cleaned.length - 1].text.replace(/\s+$/, '');
+          const nonEmpty = cleaned.filter(s => s.text.length > 0);
+          if (nonEmpty.length > 0) {
+            blocks.push({ type: 'text', segments: nonEmpty });
           }
         }
-        return false;
-      }
 
-      function walk(node) {
-        let inlineBuf = '';
-        function flushInline() {
-          if (inlineBuf.trim().length > 0) pushText(inlineBuf);
-          inlineBuf = '';
+        function pushImage(href, alt = '') {
+          if (!href) return;
+          const zipPath = resolveZipPath(chapterDir, href);
+          if (zipPath) blocks.push({ type: 'image', zipPath, alt: (alt || '').trim() });
         }
 
-        for (const child of node.childNodes) {
-          if (child.nodeType === Node.TEXT_NODE) {
-            inlineBuf += child.textContent || '';
-          } else if (child.nodeType === Node.ELEMENT_NODE) {
-            const tag = child.tagName.toUpperCase();
+        function computeInlineDiff(el, baseFontPx, baseColor, inheritedStyle) {
+          const cs = getComputedStyle(el);
+          const elFontPx = parseFloat(cs.fontSize) || baseFontPx;
+          const elColor = cs.color;
+          const va = cs.verticalAlign;
 
-            if (tag === 'IMG') {
-              flushInline();
-              pushImage(child.getAttribute('src'), child.getAttribute('alt') || child.getAttribute('title') || '');
-            } else if (tag === 'SVG') {
-              flushInline();
-              const imgEl = child.querySelector('image');
-              if (imgEl) {
-                const href = imgEl.getAttribute('href')
-                  || imgEl.getAttribute('xlink:href')
-                  || imgEl.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
-                pushImage(href, child.querySelector('title')?.textContent || '');
+          let fontScale = inheritedStyle.fontScale;
+          if (Math.abs(elFontPx - baseFontPx) > 0.5) {
+            fontScale = Number((elFontPx / baseFontPx).toFixed(4));
+          } else {
+            fontScale = null;
+          }
+
+          let color = inheritedStyle.color;
+          if (elColor && elColor !== baseColor && elColor !== 'rgba(0, 0, 0, 0)') {
+            color = elColor;
+          } else {
+            color = null;
+          }
+
+          let vAlign = inheritedStyle.vAlign;
+          if (va === 'sub' || va === 'super') {
+            vAlign = va;
+          } else if (va === 'baseline') {
+            vAlign = null;
+          }
+
+          return { color, fontScale, vAlign };
+        }
+
+        function walk(node, baseFontPx, baseColor, activeStyle) {
+          let segBuf = [];
+
+          function flushBuf() {
+            if (segBuf.length > 0) {
+              pushSegments(segBuf);
+              segBuf = [];
+            }
+          }
+
+          for (const child of node.childNodes) {
+            if (child.nodeType === Node.TEXT_NODE) {
+              const txt = child.textContent || '';
+              if (txt) {
+                segBuf.push({
+                  text: txt,
+                  color: activeStyle.color,
+                  fontScale: activeStyle.fontScale,
+                  vAlign: activeStyle.vAlign
+                });
               }
-            } else if (tag === 'BR') {
-              inlineBuf += ' ';
-            } else if (BLOCK_TAGS.has(tag)) {
-              flushInline();
-              if (!hasStructuredDescendant(child)) {
-                pushText(child.textContent || '');
+            } else if (child.nodeType === Node.ELEMENT_NODE) {
+              const tag = child.tagName.toUpperCase();
+
+              if (tag === 'IMG') {
+                flushBuf();
+                pushImage(child.getAttribute('src'), child.getAttribute('alt') || child.getAttribute('title') || '');
+              } else if (tag === 'SVG') {
+                flushBuf();
+                const imgEl = child.querySelector('image');
+                if (imgEl) {
+                  const href = imgEl.getAttribute('href')
+                    || imgEl.getAttribute('xlink:href')
+                    || imgEl.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
+                  pushImage(href, child.querySelector('title')?.textContent || '');
+                }
+              } else if (tag === 'BR') {
+                segBuf.push({
+                  text: ' ',
+                  color: activeStyle.color,
+                  fontScale: activeStyle.fontScale,
+                  vAlign: activeStyle.vAlign
+                });
+              } else if (BLOCK_TAGS.has(tag)) {
+                flushBuf();
+                const blockCs = getComputedStyle(child);
+                const blkFontPx = parseFloat(blockCs.fontSize) || bodyFontPx;
+                const blkColor = blockCs.color || bodyColor;
+
+                // Preserve whole-block color/size only if explicitly styled or distinct from neutral body ink
+                const hasExplicitBlockColor = Boolean(child.style?.color) || (blkColor !== bodyColor && isChromaticColor(blkColor));
+                const hasExplicitBlockSize = Boolean(child.style?.fontSize) && Math.abs(blkFontPx - bodyFontPx) > 0.5;
+
+                const blkStyle = {
+                  color: hasExplicitBlockColor ? blkColor : null,
+                  fontScale: hasExplicitBlockSize ? Number((blkFontPx / bodyFontPx).toFixed(4)) : null,
+                  vAlign: null
+                };
+
+                walk(child, blkFontPx, blkColor, blkStyle);
               } else {
-                walk(child);
-              }
-            } else {
-              if (hasStructuredDescendant(child)) {
-                flushInline();
-                walk(child);
-              } else {
-                inlineBuf += child.textContent || '';
+                const nextStyle = computeInlineDiff(child, baseFontPx, baseColor, activeStyle);
+                if (hasStructuredDescendant(child)) {
+                  flushBuf();
+                  walk(child, baseFontPx, baseColor, nextStyle);
+                } else {
+                  const txt = child.textContent || '';
+                  if (txt) {
+                    segBuf.push({
+                      text: txt,
+                      color: nextStyle.color,
+                      fontScale: nextStyle.fontScale,
+                      vAlign: nextStyle.vAlign
+                    });
+                  }
+                }
               }
             }
           }
+
+          flushBuf();
         }
-        flushInline();
+
+        const baseBodyStyle = {
+          color: isChromaticColor(bodyColor) ? bodyColor : null,
+          fontScale: null,
+          vAlign: null
+        };
+        walk(sandboxBody, bodyFontPx, bodyColor, baseBodyStyle);
+      } finally {
+        host.remove();
       }
 
-      walk(body);
       return blocks;
     }
 
@@ -1504,7 +1693,7 @@
         if (!entry) continue;
         const chDir = fullPath.includes('/') ? fullPath.substring(0, fullPath.lastIndexOf('/') + 1) : '';
         const html = await entry.async('text');
-        const extracted = extractBlocksFromHtml(html, chDir);
+        const extracted = await extractBlocksFromHtml(html, chDir, state.book.zip);
         combinedBlocks.push(...extracted);
       }
 
@@ -1524,6 +1713,76 @@
       const url = URL.createObjectURL(blob);
       state.activeBlobUrls.push(url);
       return url;
+    }
+
+    function tokenizeSegmentsToWords(segments) {
+      const words = [];
+      let currentRuns = [];
+
+      function flushWord() {
+        if (currentRuns.length > 0) {
+          words.push(currentRuns);
+          currentRuns = [];
+        }
+      }
+
+      for (const seg of segments) {
+        const raw = seg.text || '';
+        if (!raw) continue;
+        const parts = raw.split(/(\s+)/);
+        for (const part of parts) {
+          if (!part) continue;
+          if (/^\s+$/.test(part)) {
+            flushWord();
+          } else {
+            const prev = currentRuns[currentRuns.length - 1];
+            if (prev &&
+                prev.color === (seg.color || null) &&
+                prev.fontScale === (seg.fontScale || null) &&
+                prev.vAlign === (seg.vAlign || null)) {
+              prev.text += part;
+            } else {
+              currentRuns.push({
+                text: part,
+                color: seg.color || null,
+                fontScale: seg.fontScale || null,
+                vAlign: seg.vAlign || null
+              });
+            }
+          }
+        }
+      }
+      flushWord();
+      return words;
+    }
+
+    function buildWordSpan(runs, idx) {
+      const span = document.createElement('span');
+      span.className = `word upcoming mode-${state.upcomingMode}`;
+      span.dataset.idx = idx;
+
+      for (const run of runs) {
+        if (run.color || run.fontScale || run.vAlign) {
+          const inner = document.createElement('span');
+          inner.className = 'char-styled';
+          inner.textContent = run.text;
+          if (run.color) inner.style.color = run.color;
+          if (run.fontScale) inner.style.fontSize = `${run.fontScale}em`;
+          if (run.vAlign) inner.style.verticalAlign = run.vAlign;
+          span.appendChild(inner);
+        } else {
+          span.appendChild(document.createTextNode(run.text));
+        }
+      }
+
+      span.addEventListener('click', (e) => {
+        e.stopPropagation();
+        clearLinger();
+        jumpToWord(idx);
+        saveProgressNow();
+      });
+
+      return span;
     }
 
     async function transitionToChapter(index, restoreWordIndex = -1, autoPlayAfter = false) {
@@ -1553,6 +1812,7 @@
       state.hasImagesInChapter = false;
       state.imagesBeforeWord = {};
       state.trailingImages = [];
+      document.body.classList.add('not-started');
 
       await loadChapterContent(ch);
 
@@ -1595,8 +1855,11 @@
           frag.appendChild(fig);
           pendingImages.push(fig);
         } else if (block.type === 'text') {
-          const tokens = block.text.trim().split(/\s+/).filter(Boolean);
-          if (tokens.length === 0) continue;
+          const segments = block.segments
+            ? block.segments
+            : [{ text: block.text || '', color: null, fontScale: null, vAlign: null }];
+          const wordRunsList = tokenizeSegmentsToWords(segments);
+          if (wordRunsList.length === 0) continue;
 
           if (pendingImages.length > 0) {
             state.imagesBeforeWord[state.words.length] = pendingImages;
@@ -1604,20 +1867,11 @@
           }
 
           const p = document.createElement('p');
-          tokens.forEach((tok, i) => {
-            const span = document.createElement('span');
-            span.className = `word upcoming mode-${state.upcomingMode}`;
-            span.textContent = tok;
+          wordRunsList.forEach((runs, i) => {
             const idx = state.words.length;
-            span.dataset.idx = idx;
-            span.addEventListener('click', (e) => {
-              e.stopPropagation();
-              clearLinger();
-              jumpToWord(idx);
-              saveProgressNow();
-            });
+            const span = buildWordSpan(runs, idx);
             p.appendChild(span);
-            if (i < tokens.length - 1) p.appendChild(document.createTextNode(' '));
+            if (i < wordRunsList.length - 1) p.appendChild(document.createTextNode(' '));
             state.words.push(span);
           });
           frag.appendChild(p);
@@ -1646,6 +1900,7 @@
 
     function jumpToWord(idx) {
       state.wordIndex = idx;
+      document.body.classList.toggle('not-started', idx < 0);
       state.words.forEach((span, i) => {
         span.classList.remove('active', 'revealed', 'upcoming', 'mode-ghost', 'mode-hidden');
         if (i < idx) {
@@ -1683,7 +1938,7 @@
       const current = state.words[state.wordIndex];
       if (!current) return;
 
-      // Ensure default scroll speed is active for text animation
+      document.body.classList.remove('not-started');
       els.container.style.scrollBehavior = 'smooth';
       current.classList.remove('upcoming', 'mode-ghost', 'mode-hidden');
       current.classList.add('active');
@@ -1715,7 +1970,6 @@
 
       if (nextIdx >= state.words.length) {
         state.wordIndex = nextIdx;
-        // If there are trailing images at the end of a mixed chapter, scroll slowly through them first
         if (state.trailingImages.length > 0) {
           slowScrollThroughImages(state.trailingImages, () => {
             if (state.playing) advanceAfterChapterEnd();
@@ -1728,7 +1982,6 @@
 
       state.wordIndex = nextIdx;
 
-      // If images precede this word in a mixed chapter, scroll slowly through them before starting text
       const imgsBefore = state.imagesBeforeWord[nextIdx];
       if (imgsBefore && imgsBefore.length > 0) {
         slowScrollThroughImages(imgsBefore, () => {
@@ -1748,7 +2001,6 @@
     function play() {
       if (state.playing) return;
 
-      // Image-only chapter: linger for 5 seconds before smoothly transitioning to next chapter
       if (state.words.length === 0) {
         state.playing = true;
         syncPlayButtons();
