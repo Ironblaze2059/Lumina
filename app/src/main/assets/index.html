@@ -159,6 +159,21 @@
       font-family: var(--font-body);
       font-size: var(--font-size);
       line-height: var(--line-height);
+      transition: opacity 0.38s ease, transform 0.38s ease;
+    }
+
+    #reader-content.chapter-exit {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+
+    #reader-content.chapter-enter {
+      animation: chapterFadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes chapterFadeIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     #reader-content h2.chapter-heading {
@@ -189,7 +204,16 @@
       border: 1px solid var(--border);
       background: var(--surface);
       cursor: zoom-in;
-      transition: opacity 0.25s ease, transform 0.2s ease;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .epub-figure.image-lingering .epub-img {
+      animation: imageLingerIn 0.6s ease-out both;
+    }
+
+    @keyframes imageLingerIn {
+      from { opacity: 0; transform: scale(0.97); }
+      to { opacity: 1; transform: scale(1); }
     }
 
     .epub-caption {
@@ -198,6 +222,55 @@
       font-size: 13px;
       color: var(--muted);
       line-height: 1.4;
+    }
+
+    /* Image Linger / Chapter Transition Pill */
+    #transition-pill {
+      position: fixed;
+      top: calc(64px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-12px);
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 35;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      min-width: 170px;
+    }
+
+    body.immersive #transition-pill {
+      top: calc(18px + env(safe-area-inset-top, 0px));
+    }
+
+    #transition-pill.visible {
+      opacity: 0.95;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #linger-bar-track {
+      width: 100%;
+      height: 3px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+      display: none;
+    }
+
+    #linger-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
     }
 
     /* Fullscreen Image Lightbox */
@@ -254,7 +327,6 @@
     .word.revealed { color: var(--text); opacity: 1; }
     .word.active { color: var(--text); background: var(--accent-soft); opacity: 1; }
 
-    /* Fade: gentle fade without highlight box */
     body[data-anim="fade"] .word.active {
       background: transparent;
       animation: animFade 0.34s ease-out both;
@@ -264,7 +336,6 @@
       to { opacity: 1; }
     }
 
-    /* Slide Up: words glide upward into place */
     body[data-anim="slide"] .word.active {
       display: inline-block;
       background: var(--accent-soft);
@@ -275,7 +346,6 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Pop: subtle elastic scale-in */
     body[data-anim="pop"] .word.active {
       display: inline-block;
       background: var(--accent-soft);
@@ -286,7 +356,6 @@
       to { opacity: 1; transform: scale(1); }
     }
 
-    /* Blur Focus: sharpens from soft blur */
     body[data-anim="blur"] .word.active {
       display: inline-block;
       background: transparent;
@@ -297,7 +366,6 @@
       to { opacity: 1; filter: blur(0); }
     }
 
-    /* Typewriter: crisp snap with cursor underline */
     body[data-anim="typewriter"] .word {
       transition: none;
     }
@@ -588,6 +656,11 @@
     </div>
   </header>
 
+  <div id="transition-pill">
+    <span id="transition-text"></span>
+    <div id="linger-bar-track"><div id="linger-bar-fill"></div></div>
+  </div>
+
   <div id="reader-container">
     <div id="reader-content"></div>
   </div>
@@ -708,6 +781,8 @@
   </div>
 
   <script>
+    const IMAGE_LINGER_MS = 5000;
+
     const FONTS = {
       serif: "'Newsreader', Georgia, 'Times New Roman', serif",
       book: "'Literata', 'Palatino Linotype', Palatino, Georgia, serif",
@@ -726,8 +801,8 @@
           title: "Chapter 1: One Word at a Time",
           blocks: [
             { type: 'text', text: "Welcome to Lumina. Tap Play below to watch each word appear in sequence while the page glides smoothly to every new line." },
-            { type: 'text', text: "Embedded illustrations, diagrams, and cover art inside your EPUB files now render directly in place—tap any image to zoom in full screen." },
-            { type: 'text', text: "Open Settings (Aa) to switch between six text appearing animations—Default, Fade, Slide Up, Pop, Blur, and Typewriter—or pick your favorite reading font." }
+            { type: 'text', text: "Chapters without headings are now clumped seamlessly with the previous chapter, and image chapters linger for 5 seconds with a smooth transition instead of getting skipped." },
+            { type: 'text', text: "Open Settings (Aa) to switch between six text appearing animations or pick your favorite reading font." }
           ]
         },
         {
@@ -747,6 +822,8 @@
       wordIndex: -1,
       playing: false,
       timer: null,
+      lingerTimer: null,
+      lingerInterval: null,
       saveTimer: null,
       wpm: 240,
       theme: 'light',
@@ -756,7 +833,8 @@
       fontKey: 'serif',
       immersive: false,
       lastLineTop: null,
-      activeBlobUrls: []
+      activeBlobUrls: [],
+      hasImagesInChapter: false
     };
 
     const els = {
@@ -780,7 +858,11 @@
       fontSizeVal: document.getElementById('font-size-val'),
       lightbox: document.getElementById('image-lightbox'),
       lightboxImg: document.getElementById('lightbox-img'),
-      lightboxCaption: document.getElementById('lightbox-caption')
+      lightboxCaption: document.getElementById('lightbox-caption'),
+      transitionPill: document.getElementById('transition-pill'),
+      transitionText: document.getElementById('transition-text'),
+      lingerBarTrack: document.getElementById('linger-bar-track'),
+      lingerBarFill: document.getElementById('linger-bar-fill')
     };
 
     // ==================== INDEXEDDB LIBRARY ====================
@@ -941,7 +1023,7 @@
       }
     }
 
-    // ==================== APPEARANCE & FULLSCREEN HELPERS ====================
+    // ==================== APPEARANCE & TRANSITION HELPERS ====================
     function applyTheme(val, persist = true) {
       state.theme = val;
       document.body.dataset.theme = val;
@@ -993,6 +1075,50 @@
       }
     }
 
+    function clearLinger() {
+      clearTimeout(state.lingerTimer);
+      clearInterval(state.lingerInterval);
+      state.lingerTimer = null;
+      state.lingerInterval = null;
+      els.transitionPill.classList.remove('visible');
+      els.lingerBarTrack.style.display = 'none';
+      els.lingerBarFill.style.width = '0%';
+    }
+
+    function showTransitionBanner(label, durationMs = 1400) {
+      clearLinger();
+      els.transitionText.textContent = label;
+      els.lingerBarTrack.style.display = 'none';
+      els.transitionPill.classList.add('visible');
+      state.lingerTimer = setTimeout(() => {
+        els.transitionPill.classList.remove('visible');
+      }, durationMs);
+    }
+
+    function startImageLinger(onComplete) {
+      clearLinger();
+      const startTime = Date.now();
+      els.lingerBarTrack.style.display = 'block';
+      els.lingerBarFill.style.width = '0%';
+      els.transitionText.textContent = 'Viewing image • 5s';
+      els.transitionPill.classList.add('visible');
+
+      document.querySelectorAll('.epub-figure').forEach(f => f.classList.add('image-lingering'));
+
+      state.lingerInterval = setInterval(() => {
+        const elapsed = Date.now() - startTime;
+        const pct = Math.min(100, (elapsed / IMAGE_LINGER_MS) * 100);
+        const secsLeft = Math.max(1, Math.ceil((IMAGE_LINGER_MS - elapsed) / 1000));
+        els.lingerBarFill.style.width = pct + '%';
+        els.transitionText.textContent = `Viewing image • ${secsLeft}s`;
+      }, 60);
+
+      state.lingerTimer = setTimeout(() => {
+        clearLinger();
+        onComplete();
+      }, IMAGE_LINGER_MS);
+    }
+
     function revokeActiveBlobUrls() {
       state.activeBlobUrls.forEach(url => {
         try { URL.revokeObjectURL(url); } catch (_) {}
@@ -1003,14 +1129,9 @@
     function guessMimeType(path) {
       const ext = (path.split('.').pop() || '').toLowerCase();
       const map = {
-        jpg: 'image/jpeg',
-        jpeg: 'image/jpeg',
-        png: 'image/png',
-        gif: 'image/gif',
-        webp: 'image/webp',
-        svg: 'image/svg+xml',
-        bmp: 'image/bmp',
-        avif: 'image/avif'
+        jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
+        gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml',
+        bmp: 'image/bmp', avif: 'image/avif'
       };
       return map[ext] || 'image/jpeg';
     }
@@ -1049,14 +1170,21 @@
       return null;
     }
 
+    function peekHeadingFromHtml(html) {
+      // Fast check for explicit h1-h3 headings (ignores generic <title> tags)
+      const match = html.match(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/i);
+      if (!match) return '';
+      const stripped = match[1].replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/\s+/g, ' ').trim();
+      return stripped;
+    }
+
     function extractBlocksFromHtml(html, chapterDir) {
       const parser = new DOMParser();
       const doc = parser.parseFromString(html, 'text/html');
       doc.querySelectorAll('script, style, noscript, head').forEach(el => el.remove());
 
-      const heading = doc.querySelector('h1, h2, h3, title')?.textContent?.replace(/\s+/g, ' ').trim() || '';
       const body = doc.body || doc.documentElement;
-      if (!body) return { heading, blocks: [] };
+      if (!body) return [];
 
       const BLOCK_TAGS = new Set([
         'P', 'DIV', 'SECTION', 'ARTICLE', 'MAIN', 'HEADER', 'FOOTER', 'ASIDE',
@@ -1068,17 +1196,13 @@
 
       function pushText(raw) {
         const cleaned = raw.replace(/\s+/g, ' ').trim();
-        if (cleaned.length > 0) {
-          blocks.push({ type: 'text', text: cleaned });
-        }
+        if (cleaned.length > 0) blocks.push({ type: 'text', text: cleaned });
       }
 
       function pushImage(href, alt = '') {
         if (!href) return;
         const zipPath = resolveZipPath(chapterDir, href);
-        if (zipPath) {
-          blocks.push({ type: 'image', zipPath, alt: (alt || '').trim() });
-        }
+        if (zipPath) blocks.push({ type: 'image', zipPath, alt: (alt || '').trim() });
       }
 
       function hasStructuredDescendant(el) {
@@ -1093,11 +1217,8 @@
 
       function walk(node) {
         let inlineBuf = '';
-
         function flushInline() {
-          if (inlineBuf.trim().length > 0) {
-            pushText(inlineBuf);
-          }
+          if (inlineBuf.trim().length > 0) pushText(inlineBuf);
           inlineBuf = '';
         }
 
@@ -1129,7 +1250,6 @@
                 walk(child);
               }
             } else {
-              // Inline wrapper (span, em, i, b, a, etc.)
               if (hasStructuredDescendant(child)) {
                 flushInline();
                 walk(child);
@@ -1139,13 +1259,11 @@
             }
           }
         }
-
         flushInline();
       }
 
       walk(body);
-
-      return { heading, blocks };
+      return blocks;
     }
 
     async function extractTocTitleMap(zip, opfDoc, baseDir, manifest) {
@@ -1225,15 +1343,35 @@
         const spineIds = Array.from(opfDoc.querySelectorAll('spine itemref'))
           .map(ref => ref.getAttribute('idref'));
 
+        // Group spine items: clump headingless sections into the previous chapter
         const chapters = [];
         for (let i = 0; i < spineIds.length; i++) {
           const href = manifest[spineIds[i]];
           if (!href) continue;
           const fullPath = resolveZipPath(baseDir, href);
-          if (findZipEntry(zip, fullPath)) {
+          const entry = findZipEntry(zip, fullPath);
+          if (!entry) continue;
+
+          let heading = tocTitles[fullPath] || '';
+          if (!heading) {
+            const rawHtml = await entry.async('text');
+            heading = peekHeadingFromHtml(rawHtml);
+          }
+
+          if (heading) {
             chapters.push({
-              title: tocTitles[fullPath] || `Chapter ${chapters.length + 1}`,
-              fullPath,
+              title: heading,
+              paths: [fullPath],
+              blocks: null
+            });
+          } else if (chapters.length > 0) {
+            // No heading -> clump with previous chapter (whether image or text)
+            chapters[chapters.length - 1].paths.push(fullPath);
+          } else {
+            // Very first section in the book has no heading (e.g., Cover)
+            chapters.push({
+              title: title,
+              paths: [fullPath],
               blocks: null
             });
           }
@@ -1244,7 +1382,7 @@
         state.book = { id: bookId, title, zip, chapters };
 
         const existingProgress = savedRecord || getSavedProgress(bookId);
-        const resumeChapter = existingProgress?.chapterIndex || 0;
+        const resumeChapter = Math.min(existingProgress?.chapterIndex || 0, chapters.length - 1);
         const resumeWord = existingProgress?.wordIndex ?? -1;
 
         try {
@@ -1265,7 +1403,7 @@
           console.warn('Could not save book to library:', dbErr);
         }
 
-        await renderChapter(resumeChapter, resumeWord);
+        await renderChapter(resumeChapter, resumeWord, false);
         saveProgressNow();
       } catch (err) {
         els.content.innerHTML = `<div class="status-msg">Could not open EPUB: ${err.message}</div>`;
@@ -1283,19 +1421,20 @@
     // ==================== READER ENGINE ====================
     async function loadChapterContent(ch) {
       if (ch.blocks) return ch;
-      if (!state.book.zip || !ch.fullPath) return { ...ch, blocks: [] };
+      if (!state.book.zip || !ch.paths) return { ...ch, blocks: [] };
 
-      const entry = findZipEntry(state.book.zip, ch.fullPath);
-      if (!entry) return { ...ch, blocks: [{ type: 'text', text: "(Could not locate chapter file in EPUB.)" }] };
-
-      const chDir = ch.fullPath.includes('/') ? ch.fullPath.substring(0, ch.fullPath.lastIndexOf('/') + 1) : '';
-      const html = await entry.async('text');
-      const { heading, blocks } = extractBlocksFromHtml(html, chDir);
-      if (heading && ch.title.startsWith('Chapter ')) {
-        ch.title = heading;
+      const combinedBlocks = [];
+      for (const fullPath of ch.paths) {
+        const entry = findZipEntry(state.book.zip, fullPath);
+        if (!entry) continue;
+        const chDir = fullPath.includes('/') ? fullPath.substring(0, fullPath.lastIndexOf('/') + 1) : '';
+        const html = await entry.async('text');
+        const extracted = extractBlocksFromHtml(html, chDir);
+        combinedBlocks.push(...extracted);
       }
-      ch.blocks = blocks.length > 0
-        ? blocks
+
+      ch.blocks = combinedBlocks.length > 0
+        ? combinedBlocks
         : [{ type: 'text', text: "(This section is empty.)" }];
       return ch;
     }
@@ -1312,16 +1451,31 @@
       return url;
     }
 
-    async function renderChapter(index, restoreWordIndex = -1) {
+    async function transitionToChapter(index, restoreWordIndex = -1, autoPlayAfter = false) {
       pause();
+      els.content.classList.remove('chapter-enter');
+      els.content.classList.add('chapter-exit');
+      await new Promise(r => setTimeout(r, 340));
+      await renderChapter(index, restoreWordIndex, true);
+      saveProgressNow();
+      if (autoPlayAfter) {
+        play();
+      }
+    }
+
+    async function renderChapter(index, restoreWordIndex = -1, animateEnter = true) {
+      pause();
+      clearLinger();
       revokeActiveBlobUrls();
       state.chapterIndex = Math.max(0, Math.min(index, state.book.chapters.length - 1));
       const ch = state.book.chapters[state.chapterIndex];
       els.bookTitle.textContent = state.book.title;
+      els.content.classList.remove('chapter-exit', 'chapter-enter');
       els.content.innerHTML = '<div class="status-msg">Loading chapter...</div>';
       state.words = [];
       state.wordIndex = -1;
       state.lastLineTop = null;
+      state.hasImagesInChapter = false;
 
       await loadChapterContent(ch);
 
@@ -1336,6 +1490,7 @@
         if (block.type === 'image') {
           const url = await resolveImageUrl(block.zipPath);
           if (!url) continue;
+          state.hasImagesInChapter = true;
 
           const fig = document.createElement('figure');
           fig.className = 'epub-figure';
@@ -1381,6 +1536,11 @@
         }
       }
       els.content.appendChild(frag);
+
+      if (animateEnter) {
+        void els.content.offsetWidth;
+        els.content.classList.add('chapter-enter');
+      }
 
       if (restoreWordIndex >= 0 && restoreWordIndex < state.words.length) {
         jumpToWord(restoreWordIndex);
@@ -1435,9 +1595,8 @@
       state.wordIndex++;
       if (state.wordIndex >= state.words.length) {
         if (state.chapterIndex < state.book.chapters.length - 1) {
-          await renderChapter(state.chapterIndex + 1, -1);
-          saveProgressNow();
-          play();
+          showTransitionBanner('Next chapter...', 1000);
+          await transitionToChapter(state.chapterIndex + 1, -1, true);
         } else {
           saveProgressNow();
           pause();
@@ -1462,24 +1621,37 @@
 
     function play() {
       if (state.playing) return;
-      // If current chapter is image-only, advance to next chapter
+
+      // Image-only chapter: linger for 5 seconds before smoothly transitioning to next chapter
       if (state.words.length === 0) {
-        if (state.chapterIndex < state.book.chapters.length - 1) {
-          renderChapter(state.chapterIndex + 1, -1).then(() => {
-            saveProgressNow();
-            play();
+        state.playing = true;
+        syncPlayButtons();
+        if (state.hasImagesInChapter) {
+          startImageLinger(() => {
+            if (!state.playing) return;
+            if (state.chapterIndex < state.book.chapters.length - 1) {
+              transitionToChapter(state.chapterIndex + 1, -1, true);
+            } else {
+              pause();
+            }
           });
+        } else if (state.chapterIndex < state.book.chapters.length - 1) {
+          transitionToChapter(state.chapterIndex + 1, -1, true);
+        } else {
+          pause();
         }
         return;
       }
+
       if (state.wordIndex >= state.words.length - 1) {
-        renderChapter(state.chapterIndex, -1).then(() => {
+        renderChapter(state.chapterIndex, -1, false).then(() => {
           state.playing = true;
           syncPlayButtons();
           step();
         });
         return;
       }
+
       state.playing = true;
       syncPlayButtons();
       step();
@@ -1489,6 +1661,7 @@
       const wasPlaying = state.playing;
       state.playing = false;
       clearTimeout(state.timer);
+      clearLinger();
       syncPlayButtons();
       if (wasPlaying) saveProgressNow();
     }
@@ -1509,9 +1682,8 @@
         btn.className = 'toc-item' + (idx === state.chapterIndex ? ' current' : '');
         btn.textContent = ch.title;
         btn.addEventListener('click', async () => {
-          await renderChapter(idx, -1);
-          saveProgressNow();
           els.tocDrawer.classList.remove('open');
+          await transitionToChapter(idx, -1, false);
         });
         els.tocList.appendChild(btn);
       });
@@ -1611,7 +1783,7 @@
       sampleCard.addEventListener('click', async () => {
         state.book = SAMPLE_BOOK;
         const saved = getSavedProgress('sample-book');
-        await renderChapter(saved?.chapterIndex || 0, saved?.wordIndex ?? -1);
+        await renderChapter(saved?.chapterIndex || 0, saved?.wordIndex ?? -1, true);
         saveProgressNow();
         els.libraryDrawer.classList.remove('open');
       });
@@ -1627,12 +1799,10 @@
     els.lightbox.addEventListener('click', () => els.lightbox.classList.remove('open'));
 
     els.btnPrevCh.addEventListener('click', async () => {
-      await renderChapter(state.chapterIndex - 1, -1);
-      saveProgressNow();
+      if (state.chapterIndex > 0) await transitionToChapter(state.chapterIndex - 1, -1, false);
     });
     els.btnNextCh.addEventListener('click', async () => {
-      await renderChapter(state.chapterIndex + 1, -1);
-      saveProgressNow();
+      if (state.chapterIndex < state.book.chapters.length - 1) await transitionToChapter(state.chapterIndex + 1, -1, false);
     });
 
     els.wpmSlider.addEventListener('input', e => {
@@ -1719,7 +1889,7 @@
         } catch (_) {}
       }
       const sampleSaved = getSavedProgress('sample-book');
-      await renderChapter(sampleSaved?.chapterIndex || 0, sampleSaved?.wordIndex ?? -1);
+      await renderChapter(sampleSaved?.chapterIndex || 0, sampleSaved?.wordIndex ?? -1, false);
     }
 
     init();
