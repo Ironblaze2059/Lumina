@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Lumina — Animated EPUB Reader</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg: #FAF9F6;
+      --surface: #F2EFE9;
+      --border: #E5E0D8;
+      --text: #1C1917;
+      --muted: #78716C;
+      --ghost: rgba(28, 25, 23, 0.16);
+      --accent: #D97706;
+      --accent-soft: rgba(217, 119, 6, 0.14);
+      --font-body: Georgia, 'Times New Roman', serif;
+      --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-size: 20px;
+      --line-height: 1.85;
+    }
+
+    [data-theme="sepia"] {
+      --bg: #F4ECD8;
+      --surface: #EAE0C8;
+      --border: #D9CCB0;
+      --text: #3B2F2F;
+      --muted: #7A6958;
+      --ghost: rgba(59, 47, 47, 0.18);
+      --accent: #B45309;
+      --accent-soft: rgba(180, 83, 9, 0.14);
+    }
+
+    [data-theme="dark"] {
+      --bg: #141312;
+      --surface: #1F1D1B;
+      --border: #2E2B28;
+      --text: #EDEAE4;
+      --muted: #9C958D;
+      --ghost: rgba(237, 234, 228, 0.16);
+      --accent: #F59E0B;
+      --accent-soft: rgba(245, 158, 11, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-ui);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    /* Top bar */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .book-title {
+      font-weight: 600;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    button, .btn-label {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:active, .btn-label:active {
+      transform: scale(0.97);
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* Reader viewport */
+    #reader-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 20px 45vh 20px;
+      scroll-behavior: smooth;
+    }
+
+    #reader-content {
+      max-width: 680px;
+      margin: 0 auto;
+      font-family: var(--font-body);
+      font-size: var(--font-size);
+      line-height: var(--line-height);
+    }
+
+    #reader-content h2.chapter-heading {
+      font-family: var(--font-ui);
+      font-size: 1.15em;
+      font-weight: 700;
+      margin-bottom: 1.1em;
+      color: var(--accent);
+      letter-spacing: -0.01em;
+    }
+
+    #reader-content p {
+      margin-bottom: 1.25em;
+    }
+
+    .word {
+      display: inline;
+      border-radius: 4px;
+      padding: 0 1px;
+      cursor: pointer;
+      transition: opacity 0.16s ease, color 0.16s ease, background 0.16s ease;
+    }
+
+    .word.upcoming.mode-ghost {
+      color: var(--ghost);
+    }
+
+    .word.upcoming.mode-hidden {
+      opacity: 0;
+    }
+
+    .word.revealed {
+      color: var(--text);
+      opacity: 1;
+    }
+
+    .word.active {
+      color: var(--text);
+      background: var(--accent-soft);
+      opacity: 1;
+    }
+
+    /* Progress bar */
+    #progress-wrap {
+      height: 5px;
+      background: var(--border);
+      cursor: pointer;
+      position: relative;
+    }
+
+    #progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.12s linear;
+    }
+
+    /* Bottom controls */
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 20;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .playback-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .wpm-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      max-width: 240px;
+      justify-content: flex-end;
+    }
+
+    .wpm-label {
+      font-size: 12px;
+      color: var(--muted);
+      min-width: 64px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    /* Drawers (TOC & Settings) */
+    .drawer {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+    }
+
+    .drawer.open {
+      display: flex;
+    }
+
+    .drawer-sheet {
+      background: var(--bg);
+      color: var(--text);
+      width: 100%;
+      max-width: 540px;
+      max-height: 75vh;
+      border-radius: 16px 16px 0 0;
+      border-top: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .toc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .toc-item {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    .toc-item.current {
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 14px;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-group button.selected {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    #file-input { display: none; }
+  </style>
+</head>
+<body data-theme="light">
+
+  <header>
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div class="book-title" id="book-title">Lumina Sample</div>
+    </div>
+    <div class="header-actions">
+      <label class="btn-label" for="file-input">Open EPUB</label>
+      <input type="file" id="file-input" accept=".epub,application/epub+zip,*/*" />
+      <button id="btn-toc" title="Chapters">Chapters</button>
+      <button id="btn-settings" title="Settings">Settings</button>
+    </div>
+  </header>
+
+  <div id="reader-container">
+    <div id="reader-content"></div>
+  </div>
+
+  <div id="progress-wrap" title="Jump to position">
+    <div id="progress-fill"></div>
+  </div>
+
+  <footer>
+    <div class="controls-row">
+      <div class="playback-group">
+        <button id="btn-prev-ch" title="Previous Chapter">⏮</button>
+        <button id="btn-play" class="primary">▶ Play</button>
+        <button id="btn-next-ch" title="Next Chapter">⏭</button>
+      </div>
+      <div class="wpm-group">
+        <input type="range" id="wpm-slider" min="80" max="600" step="10" value="240" />
+        <span class="wpm-label" id="wpm-label">240 WPM</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Chapters Drawer -->
+  <div class="drawer" id="toc-drawer">
+    <div class="drawer-sheet">
+      <div class="drawer-header">
+        <span>Table of Contents</span>
+        <button id="close-toc">Done</button>
+      </div>
+      <div class="toc-list" id="toc-list"></div>
+    </div>
+  </div>
+
+  <!-- Settings Drawer -->
+  <div class="drawer" id="settings-drawer">
+    <div class="drawer-sheet">
+      <div class="drawer-header">
+        <span>Reading Settings</span>
+        <button id="close-settings">Done</button>
+      </div>
+
+      <div class="setting-row">
+        <span>Theme</span>
+        <div class="btn-group" id="theme-group">
+          <button data-theme-val="light" class="selected">Light</button>
+          <button data-theme-val="sepia">Sepia</button>
+          <button data-theme-val="dark">Dark</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <span>Upcoming Words</span>
+        <div class="btn-group" id="mode-group">
+          <button data-mode-val="ghost" class="selected">Dimmed</button>
+          <button data-mode-val="hidden">Hidden</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <span>Font Size</span>
+        <div class="btn-group">
+          <button id="font-dec">A-</button>
+          <button id="font-inc">A+</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <span>Font Family</span>
+        <div class="btn-group" id="font-group">
+          <button data-font-val="serif" class="selected">Serif</button>
+          <button data-font-val="sans">Sans</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SAMPLE_BOOK = {
+      title: "The Art of Slow Attention",
+      chapters: [
+        {
+          title: "Chapter 1: One Word at a Time",
+          paragraphs: [
+            "Welcome to Lumina. Tap Play below to watch each word appear in sequence while the page glides smoothly to every new line.",
+            "Modern screens invite our eyes to dart across paragraphs in a restless zigzag. By pacing each word with subtle pauses at commas and periods, your focus settles into a steady, effortless rhythm.",
+            "Tap any word on the page to jump directly to it, or tap Open EPUB in the top bar to load any book from your Android device."
+          ]
+        },
+        {
+          title: "Chapter 2: Rhythm and Cadence",
+          paragraphs: [
+            "Good prose has a heartbeat. Short sentences snap forward; longer, reflective clauses slow down to let an image settle in the mind.",
+            "Try adjusting the speed slider at the bottom to match your mood—slower for dense philosophy or poetry, faster for gripping fiction.",
+            "In Settings, you can switch between Light, Sepia, and Dark themes, or hide upcoming words completely for a pure reveal effect."
+          ]
+        },
+        {
+          title: "Chapter 3: Ready for Your Library",
+          paragraphs: [
+            "Your EPUB files are parsed right inside this app—nothing is uploaded to any server.",
+            "Every chapter, heading, and paragraph is extracted cleanly so you can read comfortably anywhere."
+          ]
+        }
+      ]
+    };
+
+    const state = {
+      book: SAMPLE_BOOK,
+      chapterIndex: 0,
+      words: [],
+      wordIndex: -1,
+      playing: false,
+      timer: null,
+      wpm: 240,
+      upcomingMode: 'ghost',
+      fontSize: 20,
+      lastLineTop: null
+    };
+
+    const els = {
+      bookTitle: document.getElementById('book-title'),
+      container: document.getElementById('reader-container'),
+      content: document.getElementById('reader-content'),
+      progressWrap: document.getElementById('progress-wrap'),
+      progressFill: document.getElementById('progress-fill'),
+      btnPlay: document.getElementById('btn-play'),
+      btnPrevCh: document.getElementById('btn-prev-ch'),
+      btnNextCh: document.getElementById('btn-next-ch'),
+      wpmSlider: document.getElementById('wpm-slider'),
+      wpmLabel: document.getElementById('wpm-label'),
+      fileInput: document.getElementById('file-input'),
+      tocDrawer: document.getElementById('toc-drawer'),
+      tocList: document.getElementById('toc-list'),
+      settingsDrawer: document.getElementById('settings-drawer')
+    };
+
+    function renderChapter(index) {
+      pause();
+      state.chapterIndex = Math.max(0, Math.min(index, state.book.chapters.length - 1));
+      const ch = state.book.chapters[state.chapterIndex];
+      els.bookTitle.textContent = state.book.title;
+      els.content.innerHTML = '';
+      state.words = [];
+      state.wordIndex = -1;
+      state.lastLineTop = null;
+
+      const h2 = document.createElement('h2');
+      h2.className = 'chapter-heading';
+      h2.textContent = ch.title;
+      els.content.appendChild(h2);
+
+      ch.paragraphs.forEach(text => {
+        const p = document.createElement('p');
+        const tokens = text.trim().split(/\s+/).filter(Boolean);
+        tokens.forEach((tok, i) => {
+          const span = document.createElement('span');
+          span.className = `word upcoming mode-${state.upcomingMode}`;
+          span.textContent = tok;
+          const idx = state.words.length;
+          span.dataset.idx = idx;
+          span.addEventListener('click', () => jumpToWord(idx));
+          p.appendChild(span);
+          if (i < tokens.length - 1) p.appendChild(document.createTextNode(' '));
+          state.words.push(span);
+        });
+        els.content.appendChild(p);
+      });
+
+      els.container.scrollTop = 0;
+      updateProgress();
+      renderTOC();
+    }
+
+    function jumpToWord(idx) {
+      state.wordIndex = idx;
+      state.words.forEach((span, i) => {
+        span.classList.remove('active', 'revealed', 'upcoming');
+        if (i < idx) {
+          span.classList.add('revealed');
+        } else if (i === idx) {
+          span.classList.add('active');
+        } else {
+          span.classList.add('upcoming', `mode-${state.upcomingMode}`);
+        }
+      });
+      scrollIfNewLine(state.words[idx], true);
+      updateProgress();
+    }
+
+    function scrollIfNewLine(wordEl, force = false) {
+      if (!wordEl) return;
+      const top = wordEl.offsetTop;
+      if (force || state.lastLineTop === null || Math.abs(top - state.lastLineTop) > 6) {
+        state.lastLineTop = top;
+        const target = Math.max(0, top - els.container.clientHeight * 0.32);
+        els.container.scrollTo({ top: target, behavior: 'smooth' });
+      }
+    }
+
+    function getDelayMs(wordText) {
+      const base = 60000 / state.wpm;
+      if (/[.!?]["'”’]?$/.test(wordText)) return base * 2.1;
+      if (/[,;:—–]["'”’]?$/.test(wordText)) return base * 1.45;
+      if (wordText.length > 9) return base * 1.2;
+      return base;
+    }
+
+    function step() {
+      if (!state.playing) return;
+      if (state.wordIndex >= 0 && state.words[state.wordIndex]) {
+        state.words[state.wordIndex].classList.remove('active');
+        state.words[state.wordIndex].classList.add('revealed');
+      }
+
+      state.wordIndex++;
+      if (state.wordIndex >= state.words.length) {
+        if (state.chapterIndex < state.book.chapters.length - 1) {
+          renderChapter(state.chapterIndex + 1);
+          play();
+        } else {
+          pause();
+        }
+        return;
+      }
+
+      const current = state.words[state.wordIndex];
+      current.classList.remove('upcoming', 'mode-ghost', 'mode-hidden');
+      current.classList.add('active');
+      scrollIfNewLine(current);
+      updateProgress();
+
+      state.timer = setTimeout(step, getDelayMs(current.textContent));
+    }
+
+    function play() {
+      if (state.playing) return;
+      if (state.wordIndex >= state.words.length - 1) {
+        renderChapter(state.chapterIndex);
+      }
+      state.playing = true;
+      els.btnPlay.textContent = '⏸ Pause';
+      step();
+    }
+
+    function pause() {
+      state.playing = false;
+      clearTimeout(state.timer);
+      els.btnPlay.textContent = '▶ Play';
+    }
+
+    function updateProgress() {
+      const total = state.words.length || 1;
+      const pct = Math.max(0, Math.min(100, ((state.wordIndex + 1) / total) * 100));
+      els.progressFill.style.width = pct + '%';
+    }
+
+    function renderTOC() {
+      els.tocList.innerHTML = '';
+      state.book.chapters.forEach((ch, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'toc-item' + (idx === state.chapterIndex ? ' current' : '');
+        btn.textContent = ch.title;
+        btn.addEventListener('click', () => {
+          renderChapter(idx);
+          els.tocDrawer.classList.remove('open');
+        });
+        els.tocList.appendChild(btn);
+      });
+    }
+
+    async function parseEpub(file) {
+      if (typeof JSZip === 'undefined') {
+        alert('JSZip is still loading. Please check your internet connection and try again.');
+        return;
+      }
+      try {
+        const zip = await JSZip.loadAsync(file);
+        const containerXml = await zip.file('META-INF/container.xml').async('text');
+        const parser = new DOMParser();
+        const containerDoc = parser.parseFromString(containerXml, 'application/xml');
+        const opfPath = containerDoc.querySelector('rootfile')?.getAttribute('full-path');
+        if (!opfPath) throw new Error('Invalid EPUB: missing OPF path');
+
+        const baseDir = opfPath.includes('/') ? opfPath.substring(0, opfPath.lastIndexOf('/') + 1) : '';
+        const opfXml = await zip.file(opfPath).async('text');
+        const opfDoc = parser.parseFromString(opfXml, 'application/xml');
+
+        const title = opfDoc.querySelector('metadata title, dc\\:title, title')?.textContent?.trim()
+          || file.name.replace(/\.epub$/i, '');
+
+        const manifest = {};
+        opfDoc.querySelectorAll('manifest item').forEach(item => {
+          manifest[item.getAttribute('id')] = item.getAttribute('href');
+        });
+
+        const spineIds = Array.from(opfDoc.querySelectorAll('spine itemref'))
+          .map(ref => ref.getAttribute('idref'));
+
+        const chapters = [];
+        for (let i = 0; i < spineIds.length; i++) {
+          const href = manifest[spineIds[i]];
+          if (!href) continue;
+          const fullPath = decodeURIComponent(baseDir + href);
+          const entry = zip.file(fullPath);
+          if (!entry) continue;
+
+          const html = await entry.async('text');
+          const doc = parser.parseFromString(html, 'text/html');
+          const heading = doc.querySelector('h1, h2, h3, title')?.textContent?.trim() || `Chapter ${chapters.length + 1}`;
+          const paragraphs = Array.from(doc.querySelectorAll('p, div, blockquote, li'))
+            .filter(el => el.children.length === 0 || el.tagName === 'P')
+            .map(el => el.textContent.replace(/\s+/g, ' ').trim())
+            .filter(t => t.length > 0);
+
+          if (paragraphs.length > 0) {
+            chapters.push({ title: heading, paragraphs });
+          }
+        }
+
+        if (chapters.length === 0) throw new Error('No readable text found in this EPUB.');
+        state.book = { title, chapters };
+        renderChapter(0);
+      } catch (err) {
+        alert('Could not open EPUB: ' + err.message);
+      }
+    }
+
+    // Event wiring
+    els.btnPlay.addEventListener('click', () => state.playing ? pause() : play());
+    els.btnPrevCh.addEventListener('click', () => renderChapter(state.chapterIndex - 1));
+    els.btnNextCh.addEventListener('click', () => renderChapter(state.chapterIndex + 1));
+
+    els.wpmSlider.addEventListener('input', e => {
+      state.wpm = Number(e.target.value);
+      els.wpmLabel.textContent = state.wpm + ' WPM';
+    });
+
+    els.progressWrap.addEventListener('click', e => {
+      if (!state.words.length) return;
+      const rect = els.progressWrap.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      jumpToWord(Math.floor(ratio * (state.words.length - 1)));
+    });
+
+    els.fileInput.addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (file) parseEpub(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btn-toc').addEventListener('click', () => els.tocDrawer.classList.add('open'));
+    document.getElementById('close-toc').addEventListener('click', () => els.tocDrawer.classList.remove('open'));
+    els.tocDrawer.addEventListener('click', e => { if (e.target === els.tocDrawer) els.tocDrawer.classList.remove('open'); });
+
+    document.getElementById('btn-settings').addEventListener('click', () => els.settingsDrawer.classList.add('open'));
+    document.getElementById('close-settings').addEventListener('click', () => els.settingsDrawer.classList.remove('open'));
+    els.settingsDrawer.addEventListener('click', e => { if (e.target === els.settingsDrawer) els.settingsDrawer.classList.remove('open'); });
+
+    document.querySelectorAll('#theme-group button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.body.dataset.theme = btn.dataset.themeVal;
+        document.querySelectorAll('#theme-group button').forEach(b => b.classList.toggle('selected', b === btn));
+      });
+    });
+
+    document.querySelectorAll('#mode-group button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.upcomingMode = btn.dataset.modeVal;
+        document.querySelectorAll('#mode-group button').forEach(b => b.classList.toggle('selected', b === btn));
+        state.words.forEach((span, i) => {
+          if (i > state.wordIndex) {
+            span.classList.remove('mode-ghost', 'mode-hidden');
+            span.classList.add(`mode-${state.upcomingMode}`);
+          }
+        });
+      });
+    });
+
+    document.getElementById('font-dec').addEventListener('click', () => {
+      state.fontSize = Math.max(14, state.fontSize - 2);
+      document.documentElement.style.setProperty('--font-size', state.fontSize + 'px');
+    });
+
+    document.getElementById('font-inc').addEventListener('click', () => {
+      state.fontSize = Math.min(34, state.fontSize + 2);
+      document.documentElement.style.setProperty('--font-size', state.fontSize + 'px');
+    });
+
+    document.querySelectorAll('#font-group button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.fontVal === 'sans'
+          ? "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+          : "Georgia, 'Times New Roman', serif";
+        document.documentElement.style.setProperty('--font-body', val);
+        document.querySelectorAll('#font-group button').forEach(b => b.classList.toggle('selected', b === btn));
+      });
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.code === 'Space') { e.preventDefault(); state.playing ? pause() : play(); }
+    });
+
+    renderChapter(0);
+  </script>
+</body>
+</html>
