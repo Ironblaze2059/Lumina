@@ -507,7 +507,7 @@
       padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)) 16px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
       overflow-y: auto;
     }
 
@@ -517,6 +517,82 @@
       justify-content: space-between;
       font-weight: 700;
       font-size: 15px;
+      gap: 8px;
+    }
+
+    /* Library Search & Sort Toolbar */
+    .library-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 9px 34px 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--font-ui);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .search-box input:focus {
+      border-color: var(--accent);
+    }
+
+    .search-box input::placeholder {
+      color: var(--muted);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 6px;
+      padding: 4px 7px;
+      font-size: 12px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: none;
+    }
+
+    .search-clear.visible {
+      display: inline-flex;
+    }
+
+    .library-subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .sort-group {
+      display: flex;
+      gap: 4px;
+    }
+
+    .sort-group button {
+      padding: 4px 8px;
+      font-size: 11.5px;
+      border-radius: 6px;
+    }
+
+    .sort-group button.selected {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
     }
 
     .toc-list, .library-list {
@@ -722,6 +798,22 @@
           <button id="close-library">Done</button>
         </div>
       </div>
+
+      <div class="library-toolbar">
+        <div class="search-box">
+          <input type="search" id="library-search" placeholder="Search EPUBs by title or filename..." autocomplete="off" />
+          <button id="library-search-clear" class="search-clear" title="Clear search">✕</button>
+        </div>
+        <div class="library-subbar">
+          <span id="library-count">0 books</span>
+          <div class="sort-group" id="library-sort-group">
+            <button data-sort-val="az" class="selected">A–Z</button>
+            <button data-sort-val="za">Z–A</button>
+            <button data-sort-val="recent">Recent</button>
+          </div>
+        </div>
+      </div>
+
       <div class="library-list" id="library-list"></div>
     </div>
   </div>
@@ -838,7 +930,7 @@
             },
             {
               type: 'text',
-              text: "Open Settings (Aa) to switch between six text appearing animations or pick your favorite reading font."
+              text: "Open Library to search your saved EPUBs or browse them in alphabetical order."
             }
           ]
         },
@@ -874,7 +966,10 @@
       activeBlobUrls: [],
       hasImagesInChapter: false,
       imagesBeforeWord: {},
-      trailingImages: []
+      trailingImages: [],
+      libraryBooks: [],
+      librarySearchQuery: '',
+      librarySort: 'az'
     };
 
     const els = {
@@ -892,6 +987,9 @@
       fileInput: document.getElementById('file-input'),
       libraryDrawer: document.getElementById('library-drawer'),
       libraryList: document.getElementById('library-list'),
+      librarySearch: document.getElementById('library-search'),
+      librarySearchClear: document.getElementById('library-search-clear'),
+      libraryCount: document.getElementById('library-count'),
       tocDrawer: document.getElementById('toc-drawer'),
       tocList: document.getElementById('toc-list'),
       settingsDrawer: document.getElementById('settings-drawer'),
@@ -944,6 +1042,12 @@
       });
     }
 
+    function compareAlphanumeric(a, b) {
+      const nameA = (a.title || a.fileName || '').trim();
+      const nameB = (b.title || b.fileName || '').trim();
+      return nameA.localeCompare(nameB, undefined, { numeric: true, sensitivity: 'base' });
+    }
+
     async function dbGetAllBooksMeta() {
       const db = await openDB();
       return new Promise((resolve, reject) => {
@@ -960,7 +1064,7 @@
             totalChapters: b.totalChapters || 1,
             chapterProgressPct: b.chapterProgressPct || 0
           }));
-          items.sort((a, b) => b.lastOpenedAt - a.lastOpenedAt);
+          items.sort(compareAlphanumeric);
           resolve(items);
         };
         req.onerror = () => reject(req.error);
@@ -995,7 +1099,8 @@
           anim: state.anim,
           fontSize: state.fontSize,
           fontKey: state.fontKey,
-          wpm: state.wpm
+          wpm: state.wpm,
+          librarySort: state.librarySort
         }));
       } catch (_) {}
     }
@@ -1010,6 +1115,9 @@
         if (s.anim) applyAnim(s.anim, false);
         if (s.fontSize) applyFontSize(s.fontSize, false);
         if (s.fontKey && FONTS[s.fontKey]) applyFont(s.fontKey, false);
+        if (s.librarySort && ['az', 'za', 'recent'].includes(s.librarySort)) {
+          applyLibrarySort(s.librarySort, false);
+        }
         if (s.wpm) {
           state.wpm = Number(s.wpm);
           els.wpmSlider.value = state.wpm;
@@ -1103,6 +1211,15 @@
       document.documentElement.style.setProperty('--font-body', FONTS[key]);
       document.querySelectorAll('#font-group button').forEach(b => b.classList.toggle('selected', b.dataset.fontVal === key));
       if (persist) saveSettings();
+    }
+
+    function applyLibrarySort(val, persist = true) {
+      state.librarySort = val;
+      document.querySelectorAll('#library-sort-group button').forEach(b => b.classList.toggle('selected', b.dataset.sortVal === val));
+      if (persist) saveSettings();
+      if (els.libraryDrawer.classList.contains('open')) {
+        renderLibraryList();
+      }
     }
 
     function setImmersive(on) {
@@ -1330,8 +1447,6 @@
       const rawBody = doc.body || doc.documentElement;
       if (!rawBody) return [];
 
-      // Mount an isolated offscreen Shadow DOM so the browser computes exact EPUB CSS rules
-      // (both linked stylesheets, <style> tags, <font>, and inline style attributes)
       const BASE_PX = 20;
       const host = document.createElement('div');
       host.style.cssText = `position:fixed;left:-99999px;top:0;width:680px;visibility:hidden;pointer-events:none;font-size:${BASE_PX}px;line-height:1.85;color:rgb(17,24,39);`;
@@ -1485,7 +1600,6 @@
                 const blkFontPx = parseFloat(blockCs.fontSize) || bodyFontPx;
                 const blkColor = blockCs.color || bodyColor;
 
-                // Preserve whole-block color/size only if explicitly styled or distinct from neutral body ink
                 const hasExplicitBlockColor = Boolean(child.style?.color) || (blkColor !== bodyColor && isChromaticColor(blkColor));
                 const hasExplicitBlockSize = Boolean(child.style?.fontSize) && Math.abs(blkFontPx - bodyFontPx) > 0.5;
 
@@ -2067,7 +2181,7 @@
       });
     }
 
-    // ==================== LIBRARY UI ====================
+    // ==================== LIBRARY UI (ALPHANUMERIC SORT + SEARCH) ====================
     function formatRelativeDate(ts) {
       if (!ts) return '';
       const diffMin = Math.floor((Date.now() - ts) / 60000);
@@ -2080,19 +2194,53 @@
       return new Date(ts).toLocaleDateString();
     }
 
-    async function renderLibrary() {
-      els.libraryList.innerHTML = '<div class="status-msg" style="padding:16px;">Loading library...</div>';
-      let books = [];
-      try {
-        books = await dbGetAllBooksMeta();
-      } catch (_) {}
+    function getFilteredAndSortedBooks() {
+      const q = state.librarySearchQuery.trim().toLowerCase();
+      let list = state.libraryBooks.slice();
+
+      if (q) {
+        list = list.filter(b => {
+          const title = (b.title || '').toLowerCase();
+          const fileName = (b.fileName || '').toLowerCase();
+          return title.includes(q) || fileName.includes(q);
+        });
+      }
+
+      if (state.librarySort === 'az') {
+        list.sort(compareAlphanumeric);
+      } else if (state.librarySort === 'za') {
+        list.sort((a, b) => compareAlphanumeric(b, a));
+      } else {
+        list.sort((a, b) => (b.lastOpenedAt || 0) - (a.lastOpenedAt || 0));
+      }
+
+      return list;
+    }
+
+    function renderLibraryList() {
+      const q = state.librarySearchQuery.trim();
+      const totalSaved = state.libraryBooks.length;
+      const books = getFilteredAndSortedBooks();
+
+      els.librarySearchClear.classList.toggle('visible', q.length > 0);
+
+      if (q) {
+        els.libraryCount.textContent = `${books.length} of ${totalSaved} saved`;
+      } else {
+        els.libraryCount.textContent = `${totalSaved} ${totalSaved === 1 ? 'book' : 'books'}`;
+      }
 
       els.libraryList.innerHTML = '';
 
-      if (books.length === 0) {
+      if (totalSaved === 0 && !q) {
         const empty = document.createElement('div');
         empty.className = 'library-empty';
-        empty.textContent = 'No EPUBs saved yet. Tap "+ Add EPUB" to open a book — it will automatically appear here with your reading progress.';
+        empty.textContent = 'No EPUBs saved yet. Tap "+ Add EPUB" to open a book — it will automatically appear here in alphabetical order with your reading progress.';
+        els.libraryList.appendChild(empty);
+      } else if (books.length === 0 && q) {
+        const empty = document.createElement('div');
+        empty.className = 'library-empty';
+        empty.textContent = `No saved EPUBs match "${q}".`;
         els.libraryList.appendChild(empty);
       } else {
         books.forEach(b => {
@@ -2131,7 +2279,7 @@
             if (!confirm(`Remove "${b.title}" from your Library?`)) return;
             await dbDeleteBook(b.id);
             try { localStorage.removeItem('lumina_progress_' + b.id); } catch (_) {}
-            renderLibrary();
+            await renderLibrary();
           });
 
           card.addEventListener('click', async () => {
@@ -2150,22 +2298,35 @@
         });
       }
 
-      const sampleCard = document.createElement('div');
-      sampleCard.className = 'library-card' + (state.book.id === 'sample-book' ? ' active-book' : '');
-      sampleCard.innerHTML = `
-        <div class="library-info">
-          <div class="library-title">${SAMPLE_BOOK.title}</div>
-          <div class="library-meta">Built-in Sample Book</div>
-        </div>
-      `;
-      sampleCard.addEventListener('click', async () => {
-        state.book = SAMPLE_BOOK;
-        const saved = getSavedProgress('sample-book');
-        await renderChapter(saved?.chapterIndex || 0, saved?.wordIndex ?? -1, true);
-        saveProgressNow();
-        els.libraryDrawer.classList.remove('open');
-      });
-      els.libraryList.appendChild(sampleCard);
+      // Show built-in sample book when not searching or when search matches it
+      if (!q || SAMPLE_BOOK.title.toLowerCase().includes(q.toLowerCase())) {
+        const sampleCard = document.createElement('div');
+        sampleCard.className = 'library-card' + (state.book.id === 'sample-book' ? ' active-book' : '');
+        sampleCard.innerHTML = `
+          <div class="library-info">
+            <div class="library-title">${SAMPLE_BOOK.title}</div>
+            <div class="library-meta">Built-in Sample Book</div>
+          </div>
+        `;
+        sampleCard.addEventListener('click', async () => {
+          state.book = SAMPLE_BOOK;
+          const saved = getSavedProgress('sample-book');
+          await renderChapter(saved?.chapterIndex || 0, saved?.wordIndex ?? -1, true);
+          saveProgressNow();
+          els.libraryDrawer.classList.remove('open');
+        });
+        els.libraryList.appendChild(sampleCard);
+      }
+    }
+
+    async function renderLibrary() {
+      els.libraryList.innerHTML = '<div class="status-msg" style="padding:16px;">Loading library...</div>';
+      try {
+        state.libraryBooks = await dbGetAllBooksMeta();
+      } catch (_) {
+        state.libraryBooks = [];
+      }
+      renderLibraryList();
     }
 
     // ==================== EVENT WIRING ====================
@@ -2205,11 +2366,27 @@
     });
 
     document.getElementById('btn-library').addEventListener('click', () => {
-      renderLibrary();
       els.libraryDrawer.classList.add('open');
+      renderLibrary();
     });
     document.getElementById('close-library').addEventListener('click', () => els.libraryDrawer.classList.remove('open'));
     els.libraryDrawer.addEventListener('click', e => { if (e.target === els.libraryDrawer) els.libraryDrawer.classList.remove('open'); });
+
+    els.librarySearch.addEventListener('input', e => {
+      state.librarySearchQuery = e.target.value;
+      renderLibraryList();
+    });
+
+    els.librarySearchClear.addEventListener('click', () => {
+      state.librarySearchQuery = '';
+      els.librarySearch.value = '';
+      renderLibraryList();
+      els.librarySearch.focus();
+    });
+
+    document.querySelectorAll('#library-sort-group button').forEach(btn => {
+      btn.addEventListener('click', () => applyLibrarySort(btn.dataset.sortVal));
+    });
 
     document.getElementById('btn-toc').addEventListener('click', () => els.tocDrawer.classList.add('open'));
     document.getElementById('close-toc').addEventListener('click', () => els.tocDrawer.classList.remove('open'));
@@ -2239,9 +2416,25 @@
     });
 
     document.addEventListener('keydown', e => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') {
+        if (e.code === 'Escape') {
+          if (state.librarySearchQuery) {
+            state.librarySearchQuery = '';
+            els.librarySearch.value = '';
+            renderLibraryList();
+          } else {
+            els.libraryDrawer.classList.remove('open');
+          }
+        }
+        return;
+      }
       if (e.code === 'Space') { e.preventDefault(); state.playing ? pause() : play(); }
       if (e.code === 'Escape') {
         if (els.lightbox.classList.contains('open')) els.lightbox.classList.remove('open');
+        else if (els.libraryDrawer.classList.contains('open')) els.libraryDrawer.classList.remove('open');
+        else if (els.tocDrawer.classList.contains('open')) els.tocDrawer.classList.remove('open');
+        else if (els.settingsDrawer.classList.contains('open')) els.settingsDrawer.classList.remove('open');
         else if (state.immersive) setImmersive(false);
       }
     });
