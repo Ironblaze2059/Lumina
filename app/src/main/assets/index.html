@@ -709,6 +709,13 @@
       font-size: 14px;
     }
 
+    .setting-block-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
     .btn-group { display: flex; gap: 6px; }
 
     .option-grid {
@@ -729,7 +736,68 @@
       border-color: var(--accent);
     }
 
-    #file-input { display: none; }
+    /* Custom Fonts UI */
+    .custom-font-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .custom-font-empty {
+      font-size: 12.5px;
+      color: var(--muted);
+      padding: 8px 10px;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .custom-font-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .custom-font-btn {
+      flex: 1;
+      min-width: 0;
+      justify-content: space-between;
+      padding: 9px 11px;
+      font-size: 14px;
+      background: var(--surface);
+      text-align: left;
+    }
+
+    .custom-font-btn.selected {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .custom-font-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .custom-font-sample {
+      font-size: 12px;
+      opacity: 0.75;
+      flex-shrink: 0;
+    }
+
+    .custom-font-del {
+      padding: 8px 10px;
+      color: var(--muted);
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+
+    .custom-font-del:hover {
+      color: var(--danger);
+    }
+
+    #file-input, #font-file-input { display: none; }
   </style>
 </head>
 <body data-theme="light" data-anim="default" class="not-started">
@@ -886,6 +954,15 @@
           <button data-font-val="typewriter" style="font-family:'Courier Prime','Courier New',monospace;">Typewriter</button>
         </div>
       </div>
+
+      <div class="setting-block">
+        <div class="setting-block-header">
+          <span>Custom Fonts</span>
+          <label class="btn-label primary" for="font-file-input" title="Import .ttf, .otf, .woff, .woff2">+ Add Font</label>
+          <input type="file" id="font-file-input" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2,*/*" multiple />
+        </div>
+        <div class="custom-font-list" id="custom-font-list"></div>
+      </div>
     </div>
   </div>
 
@@ -930,7 +1007,7 @@
             },
             {
               type: 'text',
-              text: "Open Library to search your saved EPUBs or browse them in alphabetical order."
+              text: "Open Settings (Aa) to import your own .ttf, .otf, .woff, or .woff2 fonts, or open Library to search your saved EPUBs."
             }
           ]
         },
@@ -969,7 +1046,9 @@
       trailingImages: [],
       libraryBooks: [],
       librarySearchQuery: '',
-      librarySort: 'az'
+      librarySort: 'az',
+      customFonts: [],
+      loadedFontFaces: {}
     };
 
     const els = {
@@ -985,6 +1064,8 @@
       wpmSlider: document.getElementById('wpm-slider'),
       wpmLabel: document.getElementById('wpm-label'),
       fileInput: document.getElementById('file-input'),
+      fontFileInput: document.getElementById('font-file-input'),
+      customFontList: document.getElementById('custom-font-list'),
       libraryDrawer: document.getElementById('library-drawer'),
       libraryList: document.getElementById('library-list'),
       librarySearch: document.getElementById('library-search'),
@@ -1003,10 +1084,11 @@
       lingerBarFill: document.getElementById('linger-bar-fill')
     };
 
-    // ==================== INDEXEDDB LIBRARY ====================
+    // ==================== INDEXEDDB (LIBRARY + CUSTOM FONTS) ====================
     const DB_NAME = 'LuminaLibraryDB';
-    const DB_VERSION = 1;
+    const DB_VERSION = 2;
     const STORE_NAME = 'books';
+    const FONT_STORE_NAME = 'fonts';
 
     function openDB() {
       return new Promise((resolve, reject) => {
@@ -1015,6 +1097,9 @@
           const db = e.target.result;
           if (!db.objectStoreNames.contains(STORE_NAME)) {
             db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains(FONT_STORE_NAME)) {
+            db.createObjectStore(FONT_STORE_NAME, { keyPath: 'id' });
           }
         };
         req.onsuccess = () => resolve(req.result);
@@ -1043,8 +1128,8 @@
     }
 
     function compareAlphanumeric(a, b) {
-      const nameA = (a.title || a.fileName || '').trim();
-      const nameB = (b.title || b.fileName || '').trim();
+      const nameA = (a.title || a.name || a.fileName || '').trim();
+      const nameB = (b.title || b.name || b.fileName || '').trim();
       return nameA.localeCompare(nameB, undefined, { numeric: true, sensitivity: 'base' });
     }
 
@@ -1088,6 +1173,192 @@
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
       });
+    }
+
+    async function dbPutFont(record) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(FONT_STORE_NAME, 'readwrite');
+        tx.objectStore(FONT_STORE_NAME).put(record);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function dbGetAllFonts() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(FONT_STORE_NAME, 'readonly');
+        const req = tx.objectStore(FONT_STORE_NAME).getAll();
+        req.onsuccess = () => {
+          const list = req.result || [];
+          list.sort(compareAlphanumeric);
+          resolve(list);
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbDeleteFont(id) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(FONT_STORE_NAME, 'readwrite');
+        tx.objectStore(FONT_STORE_NAME).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    // ==================== CUSTOM FONT MANAGEMENT ====================
+    function formatFontDisplayName(fileName) {
+      return (fileName || 'Custom Font')
+        .replace(/\.(ttf|otf|woff2?|ttc)$/i, '')
+        .replace(/[_-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim() || 'Custom Font';
+    }
+
+    async function registerFontFace(record) {
+      const cssFamily = record.cssFamily;
+      const dataCopy = record.fontData instanceof ArrayBuffer
+        ? record.fontData.slice(0)
+        : record.fontData;
+      const face = new FontFace(cssFamily, dataCopy);
+      await face.load();
+      document.fonts.add(face);
+      state.loadedFontFaces[record.id] = face;
+      FONTS[record.id] = `'${cssFamily}', Georgia, serif`;
+    }
+
+    async function loadCustomFontsFromDB() {
+      try {
+        const records = await dbGetAllFonts();
+        state.customFonts = [];
+        for (const rec of records) {
+          try {
+            await registerFontFace(rec);
+            state.customFonts.push({
+              id: rec.id,
+              name: rec.name,
+              fileName: rec.fileName,
+              cssFamily: rec.cssFamily
+            });
+          } catch (e) {
+            console.warn('Skipping corrupt custom font:', rec.name, e);
+          }
+        }
+      } catch (err) {
+        console.warn('Could not load custom fonts from DB:', err);
+        state.customFonts = [];
+      }
+      renderCustomFontsUI();
+    }
+
+    function renderCustomFontsUI() {
+      els.customFontList.innerHTML = '';
+
+      if (state.customFonts.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'custom-font-empty';
+        empty.textContent = 'No custom fonts added. Tap "+ Add Font" to import .ttf, .otf, .woff, or .woff2 files.';
+        els.customFontList.appendChild(empty);
+        return;
+      }
+
+      state.customFonts.forEach(f => {
+        const row = document.createElement('div');
+        row.className = 'custom-font-item';
+
+        const btn = document.createElement('button');
+        btn.className = 'custom-font-btn' + (state.fontKey === f.id ? ' selected' : '');
+        btn.dataset.fontVal = f.id;
+        btn.style.fontFamily = FONTS[f.id] || 'inherit';
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'custom-font-name';
+        nameSpan.textContent = f.name;
+
+        const sampleSpan = document.createElement('span');
+        sampleSpan.className = 'custom-font-sample';
+        sampleSpan.textContent = 'AaBb';
+
+        btn.appendChild(nameSpan);
+        btn.appendChild(sampleSpan);
+        btn.addEventListener('click', () => applyFont(f.id));
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'custom-font-del';
+        delBtn.title = 'Remove custom font';
+        delBtn.textContent = '✕';
+        delBtn.addEventListener('click', async () => {
+          if (!confirm(`Remove custom font "${f.name}"?`)) return;
+          try {
+            await dbDeleteFont(f.id);
+          } catch (_) {}
+          if (state.loadedFontFaces[f.id]) {
+            try { document.fonts.delete(state.loadedFontFaces[f.id]); } catch (_) {}
+            delete state.loadedFontFaces[f.id];
+          }
+          delete FONTS[f.id];
+          state.customFonts = state.customFonts.filter(item => item.id !== f.id);
+          if (state.fontKey === f.id) {
+            applyFont('serif');
+          } else {
+            renderCustomFontsUI();
+          }
+        });
+
+        row.appendChild(btn);
+        row.appendChild(delBtn);
+        els.customFontList.appendChild(row);
+      });
+    }
+
+    async function handleFontFileUpload(files) {
+      let lastAddedId = null;
+      const failed = [];
+
+      for (const file of Array.from(files)) {
+        try {
+          const buffer = await file.arrayBuffer();
+          const safeSlug = file.name.replace(/[^a-zA-Z0-9]/g, '_').slice(0, 32);
+          const id = `cfont_${safeSlug}_${file.size}`;
+          const cssFamily = `LuminaFont_${safeSlug}_${file.size}`;
+          const name = formatFontDisplayName(file.name);
+
+          const record = {
+            id,
+            name,
+            fileName: file.name,
+            cssFamily,
+            fontData: buffer,
+            addedAt: Date.now()
+          };
+
+          // Validate by loading into FontFace API before saving
+          await registerFontFace(record);
+          await dbPutFont(record);
+
+          if (!state.customFonts.some(f => f.id === id)) {
+            state.customFonts.push({ id, name, fileName: file.name, cssFamily });
+            state.customFonts.sort(compareAlphanumeric);
+          }
+          lastAddedId = id;
+        } catch (err) {
+          console.warn('Font load failed:', file.name, err);
+          failed.push(file.name);
+        }
+      }
+
+      renderCustomFontsUI();
+
+      if (lastAddedId) {
+        applyFont(lastAddedId);
+      }
+
+      if (failed.length > 0) {
+        alert(`Could not load font file(s): ${failed.join(', ')}. Please choose a valid .ttf, .otf, .woff, or .woff2 font.`);
+      }
     }
 
     // ==================== SETTINGS & PROGRESS PERSISTENCE ====================
@@ -1209,7 +1480,9 @@
       if (!FONTS[key]) return;
       state.fontKey = key;
       document.documentElement.style.setProperty('--font-body', FONTS[key]);
-      document.querySelectorAll('#font-group button').forEach(b => b.classList.toggle('selected', b.dataset.fontVal === key));
+      document.querySelectorAll('#font-group button, #custom-font-list .custom-font-btn').forEach(b => {
+        b.classList.toggle('selected', b.dataset.fontVal === key);
+      });
       if (persist) saveSettings();
     }
 
@@ -2298,7 +2571,6 @@
         });
       }
 
-      // Show built-in sample book when not searching or when search matches it
       if (!q || SAMPLE_BOOK.title.toLowerCase().includes(q.toLowerCase())) {
         const sampleCard = document.createElement('div');
         sampleCard.className = 'library-card' + (state.book.id === 'sample-book' ? ' active-book' : '');
@@ -2365,6 +2637,13 @@
       e.target.value = '';
     });
 
+    els.fontFileInput.addEventListener('change', e => {
+      if (e.target.files && e.target.files.length > 0) {
+        handleFontFileUpload(e.target.files);
+      }
+      e.target.value = '';
+    });
+
     document.getElementById('btn-library').addEventListener('click', () => {
       els.libraryDrawer.classList.add('open');
       renderLibrary();
@@ -2392,7 +2671,10 @@
     document.getElementById('close-toc').addEventListener('click', () => els.tocDrawer.classList.remove('open'));
     els.tocDrawer.addEventListener('click', e => { if (e.target === els.tocDrawer) els.tocDrawer.classList.remove('open'); });
 
-    document.getElementById('btn-settings').addEventListener('click', () => els.settingsDrawer.classList.add('open'));
+    document.getElementById('btn-settings').addEventListener('click', () => {
+      renderCustomFontsUI();
+      els.settingsDrawer.classList.add('open');
+    });
     document.getElementById('close-settings').addEventListener('click', () => els.settingsDrawer.classList.remove('open'));
     els.settingsDrawer.addEventListener('click', e => { if (e.target === els.settingsDrawer) els.settingsDrawer.classList.remove('open'); });
 
@@ -2449,7 +2731,10 @@
 
     // ==================== INITIALIZE & AUTO-RESUME ====================
     async function init() {
+      await loadCustomFontsFromDB();
       loadSettings();
+      renderCustomFontsUI();
+
       const lastBookId = localStorage.getItem('lumina_last_book_id');
       if (lastBookId && lastBookId !== 'sample-book') {
         try {
