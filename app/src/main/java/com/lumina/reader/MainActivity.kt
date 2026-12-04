@@ -2,10 +2,12 @@ package com.lumina.reader
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ComponentCallbacks2
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.View
 import android.view.WindowManager
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -36,6 +38,12 @@ class MainActivity : AppCompatActivity() {
 
         if (result.resultCode == Activity.RESULT_OK) {
             val data = result.data
+            val clipData = data?.clipData
+            if (clipData != null && clipData.itemCount > 0) {
+                val uris = Array(clipData.itemCount) { i -> clipData.getItemAt(i).uri }
+                callback.onReceiveValue(uris)
+                return@registerForActivityResult
+            }
             val uri = data?.data
             if (uri != null) {
                 callback.onReceiveValue(arrayOf(uri))
@@ -70,7 +78,15 @@ class MainActivity : AppCompatActivity() {
 
         enableImmersiveFullscreen()
 
-        webView = WebView(this)
+        webView = WebView(this).apply {
+            setLayerType(View.LAYER_TYPE_HARDWARE, null)
+            overScrollMode = View.OVER_SCROLL_NEVER
+            isHorizontalScrollBarEnabled = false
+            isVerticalScrollBarEnabled = false
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true)
+            }
+        }
         setContentView(webView)
 
         val assetLoader = WebViewAssetLoader.Builder()
@@ -87,6 +103,10 @@ class MainActivity : AppCompatActivity() {
             displayZoomControls = false
             useWideViewPort = true
             loadWithOverviewMode = true
+            setSupportZoom(false)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                offscreenPreRaster = true
+            }
         }
 
         webView.webViewClient = object : WebViewClient() {
@@ -107,9 +127,15 @@ class MainActivity : AppCompatActivity() {
                 this@MainActivity.filePathCallback?.onReceiveValue(null)
                 this@MainActivity.filePathCallback = filePathCallback
 
+                val allowMultiple =
+                    fileChooserParams?.mode == FileChooserParams.MODE_OPEN_MULTIPLE
+
                 val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
                     type = "*/*"
+                    if (allowMultiple) {
+                        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                    }
                 }
                 return try {
                     filePickerLauncher.launch(intent)
@@ -134,9 +160,31 @@ class MainActivity : AppCompatActivity() {
         webView.loadUrl("https://appassets.androidplatform.net/assets/index.html")
     }
 
+    override fun onPause() {
+        webView.onPause()
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        webView.onResume()
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW && ::webView.isInitialized) {
+            webView.clearCache(false)
+        }
+    }
+
     override fun onDestroy() {
         filePathCallback?.onReceiveValue(null)
-        webView.destroy()
+        webView.apply {
+            stopLoading()
+            removeAllViews()
+            destroy()
+        }
         super.onDestroy()
     }
 }
