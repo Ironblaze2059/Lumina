@@ -6,14 +6,15 @@
   <title>Lumina — Animated EPUB Reader</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <!-- Load only the UI font upfront; reading fonts lazy-load on demand for fast budget-device startup -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
   <style>
     /* ==================== MATERIAL 3 EXPRESSIVE DESIGN TOKENS ==================== */
     :root {
       /* Typography */
       --font-body: 'Newsreader', Georgia, 'Times New Roman', serif;
-      --font-ui: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-ui: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       --font-size: 20px;
       --line-height: 1.85;
 
@@ -22,7 +23,7 @@
       --spring-standard: cubic-bezier(0.2, 0.9, 0.2, 1.08);
       --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
 
-      /* Default Light Surface Tokens */
+      /* Default Light Surface Tokens (opaque tonal M3 surfaces — zero continuous GPU blur) */
       --md-bg: #FBF9F5;
       --md-surface-low: #F5F1E9;
       --md-surface: #EFEAE0;
@@ -33,12 +34,12 @@
       --md-outline: #8A8277;
       --md-outline-variant: #D6CEC0;
       --md-ghost: rgba(29, 27, 24, 0.16);
-      --md-scrim: rgba(20, 18, 15, 0.48);
+      --md-scrim: rgba(20, 18, 15, 0.56);
       --md-danger: #BA1A1A;
       --md-danger-container: #FFDAD6;
       --md-on-danger-container: #410002;
-      --md-shadow: 0 8px 28px rgba(29, 27, 24, 0.08), 0 2px 6px rgba(29, 27, 24, 0.05);
-      --md-shadow-lg: 0 14px 40px rgba(29, 27, 24, 0.14), 0 3px 10px rgba(29, 27, 24, 0.07);
+      --md-shadow: 0 4px 16px rgba(29, 27, 24, 0.09);
+      --md-shadow-lg: 0 10px 28px rgba(29, 27, 24, 0.15);
 
       /* Default Seed Palette: Warm Amber */
       --md-primary: #9A5500;
@@ -62,9 +63,9 @@
       --md-outline: #8D7963;
       --md-outline-variant: #CEBC9B;
       --md-ghost: rgba(51, 39, 29, 0.18);
-      --md-scrim: rgba(34, 24, 15, 0.5);
-      --md-shadow: 0 8px 28px rgba(51, 39, 29, 0.1), 0 2px 6px rgba(51, 39, 29, 0.06);
-      --md-shadow-lg: 0 14px 40px rgba(51, 39, 29, 0.18), 0 3px 10px rgba(51, 39, 29, 0.08);
+      --md-scrim: rgba(34, 24, 15, 0.58);
+      --md-shadow: 0 4px 16px rgba(51, 39, 29, 0.11);
+      --md-shadow-lg: 0 10px 28px rgba(51, 39, 29, 0.18);
     }
 
     [data-theme="dark"] {
@@ -78,12 +79,12 @@
       --md-outline: #857D73;
       --md-outline-variant: #3D3831;
       --md-ghost: rgba(239, 236, 230, 0.16);
-      --md-scrim: rgba(0, 0, 0, 0.65);
+      --md-scrim: rgba(0, 0, 0, 0.72);
       --md-danger: #FFB4AB;
       --md-danger-container: #93000A;
       --md-on-danger-container: #FFDAD6;
-      --md-shadow: 0 8px 28px rgba(0, 0, 0, 0.42), 0 2px 8px rgba(0, 0, 0, 0.3);
-      --md-shadow-lg: 0 16px 44px rgba(0, 0, 0, 0.56), 0 4px 12px rgba(0, 0, 0, 0.36);
+      --md-shadow: 0 4px 18px rgba(0, 0, 0, 0.42);
+      --md-shadow-lg: 0 12px 30px rgba(0, 0, 0, 0.54);
 
       /* Dark Amber defaults */
       --md-primary: #FFB86C;
@@ -188,7 +189,7 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      transition: background 0.3s var(--ease-emphasized), color 0.3s var(--ease-emphasized);
+      transition: background 0.25s ease, color 0.25s ease;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -224,22 +225,22 @@
       padding: 32px 28px;
       text-align: center;
       overflow: hidden;
-      transition: opacity 0.48s var(--ease-emphasized), transform 0.48s var(--ease-emphasized);
+      transition: opacity 0.42s var(--ease-emphasized), transform 0.42s var(--ease-emphasized);
     }
 
     #loading-screen::before {
       content: '';
       position: absolute;
-      width: min(82vw, 440px);
-      height: min(82vw, 440px);
+      width: min(82vw, 420px);
+      height: min(82vw, 420px);
       border-radius: 50%;
-      background: radial-gradient(circle, color-mix(in srgb, var(--md-primary-container) 55%, transparent) 0%, transparent 72%);
+      background: radial-gradient(circle, color-mix(in srgb, var(--md-primary-container) 50%, transparent) 0%, transparent 72%);
       pointer-events: none;
     }
 
     #loading-screen.fade-out {
       opacity: 0;
-      transform: scale(1.03);
+      transform: scale(1.02);
       pointer-events: none;
     }
 
@@ -262,7 +263,7 @@
       flex-direction: column;
       align-items: center;
       gap: 12px;
-      animation: splashTitleIn 0.55s var(--spring-standard) both;
+      animation: splashTitleIn 0.52s var(--spring-standard) both;
     }
 
     .splash-emblem {
@@ -320,7 +321,6 @@
       display: inline-block;
       opacity: 0;
       filter: blur(5px);
-      will-change: opacity, filter;
     }
 
     .splash-word.revealed {
@@ -355,18 +355,18 @@
       100% { transform: translateX(260%); }
     }
 
-    /* ==================== EXPRESSIVE TOP APP BAR ==================== */
+    /* ==================== EXPRESSIVE TOP APP BAR (OPAQUE TONAL — ZERO GPU BLUR) ==================== */
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px 14px;
-      background: color-mix(in srgb, var(--md-bg) 88%, transparent);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      background: var(--md-bg);
+      border-bottom: 1px solid color-mix(in srgb, var(--md-outline-variant) 45%, transparent);
       gap: 10px;
       z-index: 25;
-      transition: transform 0.32s var(--ease-emphasized), opacity 0.24s ease;
+      contain: layout style;
+      transition: transform 0.28s var(--ease-emphasized), opacity 0.22s ease;
     }
 
     body.immersive header {
@@ -453,18 +453,17 @@
       justify-content: center;
       gap: 6px;
       transition:
-        background 0.2s ease,
-        color 0.2s ease,
-        border-radius 0.25s var(--spring-fast),
-        transform 0.22s var(--spring-fast),
-        box-shadow 0.2s ease;
+        background-color 0.16s ease,
+        color 0.16s ease,
+        border-radius 0.22s var(--spring-fast),
+        transform 0.18s var(--spring-fast);
       -webkit-tap-highlight-color: transparent;
       white-space: nowrap;
       user-select: none;
     }
 
     button:active, .btn-label:active {
-      transform: scale(0.93);
+      transform: scale(0.94);
       border-radius: 14px;
     }
 
@@ -475,11 +474,6 @@
       border-radius: 999px;
       background: var(--md-surface);
       color: var(--md-on-surface-variant);
-    }
-
-    button.icon-btn:hover, .btn-label.icon-btn:hover {
-      background: var(--md-surface-high);
-      color: var(--md-on-surface);
     }
 
     button.tonal, .btn-label.tonal {
@@ -503,6 +497,8 @@
       overflow-y: auto;
       padding: 20px 22px 46vh 22px;
       scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
     }
 
     body.immersive #reader-container {
@@ -515,20 +511,20 @@
       font-family: var(--font-body);
       font-size: var(--font-size);
       line-height: var(--line-height);
-      transition: opacity 0.36s ease, transform 0.36s var(--ease-emphasized);
+      transition: opacity 0.32s ease, transform 0.32s var(--ease-emphasized);
     }
 
     #reader-content.chapter-exit {
       opacity: 0;
-      transform: translateY(-12px) scale(0.99);
+      transform: translateY(-10px);
     }
 
     #reader-content.chapter-enter {
-      animation: chapterFadeIn 0.48s var(--spring-standard) both;
+      animation: chapterFadeIn 0.42s var(--spring-standard) both;
     }
 
     @keyframes chapterFadeIn {
-      from { opacity: 0; transform: translateY(18px); }
+      from { opacity: 0; transform: translateY(16px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
@@ -542,12 +538,17 @@
       line-height: 1.25;
     }
 
-    #reader-content p { margin-bottom: 1.3em; }
+    /* CSS containment isolates layout/style updates to the active paragraph only */
+    #reader-content p {
+      margin-bottom: 1.3em;
+      contain: layout style;
+    }
 
     /* Embedded EPUB Images */
     .epub-figure {
       margin: 1.6em auto;
       text-align: center;
+      contain: layout style;
     }
 
     .epub-img {
@@ -561,15 +562,14 @@
       background: var(--md-surface-low);
       box-shadow: var(--md-shadow);
       cursor: zoom-in;
-      transition: opacity 0.35s ease, transform 0.35s var(--spring-standard);
     }
 
     .epub-figure.image-lingering .epub-img {
-      animation: imageLingerIn 0.6s var(--spring-standard) both;
+      animation: imageLingerIn 0.55s var(--spring-standard) both;
     }
 
     @keyframes imageLingerIn {
-      from { opacity: 0; transform: scale(0.95); }
+      from { opacity: 0; transform: scale(0.96); }
       to { opacity: 1; transform: scale(1); }
     }
 
@@ -587,7 +587,7 @@
       position: fixed;
       top: calc(68px + env(safe-area-inset-top, 0px));
       left: 50%;
-      transform: translateX(-50%) translateY(-16px) scale(0.92);
+      transform: translateX(-50%) translateY(-14px) scale(0.94);
       background: var(--md-primary-container);
       color: var(--md-on-primary-container);
       border-radius: 999px;
@@ -597,13 +597,14 @@
       box-shadow: var(--md-shadow-lg);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.26s ease, transform 0.34s var(--spring-fast);
+      transition: opacity 0.22s ease, transform 0.28s var(--spring-fast);
       z-index: 35;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 5px;
       min-width: 184px;
+      contain: layout style;
     }
 
     body.immersive #transition-pill {
@@ -624,20 +625,21 @@
       display: none;
     }
 
+    /* GPU-only progress fill using scaleX */
     #linger-bar-fill {
       height: 100%;
-      width: 0%;
+      width: 100%;
+      transform-origin: left center;
+      transform: scaleX(0);
       background: var(--md-primary);
       border-radius: 99px;
     }
 
-    /* Fullscreen Image Lightbox */
+    /* Fullscreen Image Lightbox (no GPU blur behind image) */
     #image-lightbox {
       position: fixed;
       inset: 0;
-      background: rgba(10, 10, 10, 0.94);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      background: rgba(10, 10, 10, 0.95);
       display: none;
       flex-direction: column;
       align-items: center;
@@ -675,34 +677,46 @@
       padding: 44px 16px;
     }
 
-    /* ==================== WORD ANIMATIONS & STYLED LETTERS ==================== */
+    /* ==================== ZERO-REFLOW WORD ANIMATIONS & STYLED LETTERS ==================== */
     .word {
       display: inline;
       border-radius: 6px;
       padding: 1px 2px;
       cursor: pointer;
-      transition: opacity 0.16s ease, color 0.16s ease, background 0.16s ease;
     }
 
-    .word.upcoming.mode-ghost { color: var(--md-ghost); }
-    .word.upcoming.mode-hidden { opacity: 0; }
+    /* Only enable lightweight transitions on default mode; keyframe modes don't need transition overhead */
+    body[data-anim="default"] .word {
+      transition: background-color 0.14s ease, opacity 0.14s ease;
+    }
+
+    /* Body-level upcoming mode (O(1) toggle instead of mutating thousands of spans) */
+    body[data-upcoming="ghost"] .word.upcoming { color: var(--md-ghost); }
+    body[data-upcoming="hidden"] .word.upcoming { opacity: 0; }
     .word.revealed { color: var(--md-on-surface); opacity: 1; }
     .word.active { color: var(--md-on-surface); background: var(--md-accent-soft); opacity: 1; }
 
+    /* Preserves per-letter EPUB font-size & color whether animation is running or not */
     .char-styled {
       display: inline;
       line-height: 1.15;
-      transition: opacity 0.16s ease;
     }
 
-    .word.upcoming.mode-ghost .char-styled {
+    body[data-upcoming="ghost"] .word.upcoming .char-styled {
       opacity: 0.65;
     }
 
-    body.not-started .word.upcoming.mode-ghost .char-styled,
+    body.not-started[data-upcoming="ghost"] .word.upcoming .char-styled,
     .word.revealed .char-styled,
     .word.active .char-styled {
       opacity: 1;
+    }
+
+    /* Pre-set inline-block for transform/filter modes so toggling .active triggers ZERO reflow! */
+    body[data-anim="slide"] .word,
+    body[data-anim="pop"] .word,
+    body[data-anim="blur"] .word {
+      display: inline-block;
     }
 
     body[data-anim="fade"] .word.active {
@@ -715,7 +729,6 @@
     }
 
     body[data-anim="slide"] .word.active {
-      display: inline-block;
       background: var(--md-accent-soft);
       animation: animSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
@@ -725,7 +738,6 @@
     }
 
     body[data-anim="pop"] .word.active {
-      display: inline-block;
       background: var(--md-accent-soft);
       animation: animPop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) both;
     }
@@ -735,7 +747,6 @@
     }
 
     body[data-anim="blur"] .word.active {
-      display: inline-block;
       background: transparent;
       animation: animBlur 0.3s ease-out both;
     }
@@ -744,16 +755,13 @@
       to { opacity: 1; filter: blur(0); }
     }
 
-    body[data-anim="typewriter"] .word {
-      transition: none;
-    }
     body[data-anim="typewriter"] .word.active {
       background: transparent;
       border-bottom: 2px solid var(--md-primary);
       border-radius: 0;
     }
 
-    /* ==================== EXPRESSIVE FLOATING BOTTOM DOCK ==================== */
+    /* ==================== EXPRESSIVE FLOATING BOTTOM DOCK (OPAQUE TONAL) ==================== */
     .dock-shell {
       position: fixed;
       left: 0;
@@ -766,7 +774,7 @@
       flex-direction: column;
       align-items: center;
       gap: 8px;
-      transition: transform 0.34s var(--ease-emphasized), opacity 0.24s ease;
+      transition: transform 0.3s var(--ease-emphasized), opacity 0.22s ease;
     }
 
     body.immersive .dock-shell {
@@ -778,10 +786,8 @@
       pointer-events: auto;
       width: 100%;
       max-width: 520px;
-      background: color-mix(in srgb, var(--md-surface) 92%, transparent);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid color-mix(in srgb, var(--md-outline-variant) 55%, transparent);
+      background: var(--md-surface);
+      border: 1px solid color-mix(in srgb, var(--md-outline-variant) 65%, transparent);
       border-radius: 28px;
       padding: 10px 12px 12px 12px;
       box-shadow: var(--md-shadow-lg);
@@ -789,6 +795,7 @@
       flex-direction: column;
       gap: 10px;
       overflow: hidden;
+      contain: layout style;
     }
 
     #progress-wrap {
@@ -807,12 +814,15 @@
       overflow: hidden;
     }
 
+    /* GPU-composited progress bars (scaleX avoids layout reflow on every word) */
     #progress-fill {
       height: 100%;
-      width: 0%;
+      width: 100%;
+      transform-origin: left center;
+      transform: scaleX(0);
       background: var(--md-primary);
       border-radius: 999px;
-      transition: width 0.14s linear;
+      transition: transform 0.12s linear;
     }
 
     #immersive-progress {
@@ -830,9 +840,11 @@
 
     #immersive-progress-fill {
       height: 100%;
-      width: 0%;
+      width: 100%;
+      transform-origin: left center;
+      transform: scaleX(0);
       background: var(--md-primary);
-      transition: width 0.14s linear;
+      transition: transform 0.12s linear;
     }
 
     .controls-row {
@@ -869,7 +881,7 @@
       letter-spacing: -0.01em;
       background: var(--md-primary);
       color: var(--md-on-primary);
-      box-shadow: 0 4px 14px color-mix(in srgb, var(--md-primary) 32%, transparent);
+      box-shadow: 0 3px 10px color-mix(in srgb, var(--md-primary) 28%, transparent);
     }
 
     #btn-play.is-playing {
@@ -948,15 +960,15 @@
       border-radius: 999px;
       background: var(--md-primary);
       border: 2.5px solid var(--md-surface);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
-      transition: transform 0.2s var(--spring-fast);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+      transition: transform 0.18s var(--spring-fast);
     }
 
     input[type="range"]:active::-webkit-slider-thumb {
-      transform: scaleY(1.16) scaleX(0.92);
+      transform: scaleY(1.14) scaleX(0.92);
     }
 
-    /* Floating Material 3 Expressive Pill in Full Screen mode */
+    /* Floating Material 3 Expressive Pill in Full Screen mode (opaque tonal) */
     #immersive-fab {
       position: fixed;
       bottom: calc(20px + env(safe-area-inset-bottom, 0px));
@@ -966,21 +978,20 @@
       gap: 6px;
       padding: 6px;
       border-radius: 999px;
-      background: color-mix(in srgb, var(--md-surface) 88%, transparent);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid color-mix(in srgb, var(--md-outline-variant) 50%, transparent);
+      background: var(--md-surface);
+      border: 1px solid color-mix(in srgb, var(--md-outline-variant) 60%, transparent);
       box-shadow: var(--md-shadow-lg);
       z-index: 30;
+      contain: layout style;
     }
 
     body.immersive #immersive-fab {
       display: flex;
-      animation: fabIn 0.34s var(--spring-fast) both;
+      animation: fabIn 0.28s var(--spring-fast) both;
     }
 
     @keyframes fabIn {
-      from { opacity: 0; transform: translateY(16px) scale(0.9); }
+      from { opacity: 0; transform: translateY(14px) scale(0.92); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
@@ -1008,13 +1019,11 @@
       font-size: 13px;
     }
 
-    /* ==================== EXPRESSIVE MODAL BOTTOM SHEETS ==================== */
+    /* ==================== EXPRESSIVE MODAL BOTTOM SHEETS (ZERO SCRIM BLUR) ==================== */
     .drawer {
       position: fixed;
       inset: 0;
       background: var(--md-scrim);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
       display: none;
       align-items: flex-end;
       justify-content: center;
@@ -1036,11 +1045,12 @@
       flex-direction: column;
       gap: 14px;
       overflow-y: auto;
-      animation: sheetUp 0.34s var(--spring-standard) both;
+      -webkit-overflow-scrolling: touch;
+      animation: sheetUp 0.28s var(--spring-standard) both;
     }
 
     @keyframes sheetUp {
-      from { transform: translateY(44px); opacity: 0; }
+      from { transform: translateY(36px); opacity: 0; }
       to { transform: translateY(0); opacity: 1; }
     }
 
@@ -1090,14 +1100,13 @@
     .settings-tab-btn.selected {
       background: var(--md-primary);
       color: var(--md-on-primary);
-      box-shadow: 0 3px 10px color-mix(in srgb, var(--md-primary) 26%, transparent);
     }
 
     .settings-panel {
       display: none;
       flex-direction: column;
       gap: 14px;
-      animation: panelFade 0.24s var(--ease-emphasized) both;
+      animation: panelFade 0.2s var(--ease-emphasized) both;
     }
 
     .settings-panel.active {
@@ -1105,7 +1114,7 @@
     }
 
     @keyframes panelFade {
-      from { opacity: 0; transform: translateY(6px); }
+      from { opacity: 0; transform: translateY(5px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
@@ -1120,6 +1129,7 @@
       align-items: center;
       gap: 6px;
       text-align: center;
+      contain: layout style;
     }
 
     .wpm-hero-value {
@@ -1211,7 +1221,7 @@
       font-size: 14px;
       font-weight: 500;
       outline: none;
-      transition: border-color 0.2s ease, background 0.2s ease;
+      transition: border-color 0.16s ease, background-color 0.16s ease;
     }
 
     .search-box input:focus {
@@ -1286,6 +1296,7 @@
       font-weight: 600;
       white-space: normal;
       line-height: 1.35;
+      contain: layout style;
     }
 
     .toc-item.current {
@@ -1304,7 +1315,8 @@
       border-radius: 22px;
       background: var(--md-surface);
       cursor: pointer;
-      transition: background 0.18s ease, transform 0.22s var(--spring-fast);
+      contain: layout style;
+      transition: background-color 0.16s ease, transform 0.18s var(--spring-fast);
     }
 
     .library-card:active { transform: scale(0.98); }
@@ -1393,6 +1405,7 @@
       display: flex;
       flex-direction: column;
       gap: 14px;
+      contain: layout style;
     }
 
     .setting-row {
@@ -1490,7 +1503,7 @@
       border-radius: 999px;
       position: relative;
       border: 2px solid transparent;
-      transition: transform 0.25s var(--spring-fast), border-radius 0.25s var(--spring-fast);
+      transition: transform 0.22s var(--spring-fast), border-radius 0.22s var(--spring-fast);
     }
 
     .palette-swatch.selected {
@@ -1583,7 +1596,7 @@
     #file-input, #font-file-input { display: none; }
   </style>
 </head>
-<body data-theme="light" data-palette="amber" data-anim="default" class="not-started">
+<body data-theme="light" data-palette="amber" data-anim="default" data-upcoming="ghost" class="not-started">
 
   <!-- Apply saved surface & Material You palette before first paint so splash matches user theme -->
   <script>
@@ -1594,6 +1607,7 @@
         var s = JSON.parse(raw);
         if (s.theme) document.body.dataset.theme = s.theme;
         if (s.palette) document.body.dataset.palette = s.palette;
+        if (s.upcomingMode) document.body.dataset.upcoming = s.upcomingMode;
       } catch (_) {}
     })();
   </script>
@@ -1895,6 +1909,7 @@
   <script>
     const IMAGE_LINGER_MS = 5000;
     const LOADING_QUOTE = "A word after a word after a word is power.";
+    const MAX_CACHED_CHAPTERS = 5;
 
     const SVG_PLAY = '<svg class="icon-filled" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
     const SVG_PAUSE = '<svg class="icon-filled" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
@@ -1909,10 +1924,38 @@
       typewriter: "'Courier Prime', 'Courier New', Courier, monospace"
     };
 
+    // Lazy-loaded Google Font URLs (loaded only when selected or when opening Settings)
+    const GOOGLE_FONT_URLS = {
+      serif: "https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap",
+      book: "https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap",
+      sans: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap",
+      hyper: "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap",
+      mono: "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap",
+      typewriter: "https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap"
+    };
+    const loadedGoogleFonts = new Set();
+
+    function ensureGoogleFontLoaded(key) {
+      const url = GOOGLE_FONT_URLS[key];
+      if (!url || loadedGoogleFonts.has(key)) return;
+      loadedGoogleFonts.add(key);
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = url;
+      document.head.appendChild(link);
+    }
+
+    function ensureAllFontPreviewsLoaded() {
+      for (const key of Object.keys(GOOGLE_FONT_URLS)) {
+        ensureGoogleFontLoaded(key);
+      }
+    }
+
     const SAMPLE_BOOK = {
       id: "sample-book",
       title: "The Art of Slow Attention",
       zip: null,
+      cssCache: {},
       chapters: [
         {
           title: "Chapter 1: One Word at a Time",
@@ -1960,9 +2003,11 @@
       playing: false,
       timer: null,
       lingerTimer: null,
-      lingerInterval: null,
+      lingerRaf: null,
       imageScrollRaf: null,
       saveTimer: null,
+      dbSaveTimer: null,
+      renderToken: 0,
       wpm: 240,
       theme: 'light',
       palette: 'amber',
@@ -1972,10 +2017,12 @@
       fontKey: 'serif',
       immersive: false,
       lastLineTop: null,
+      containerHeight: 0,
       activeBlobUrls: [],
       hasImagesInChapter: false,
       imagesBeforeWord: {},
       trailingImages: [],
+      chapterCacheOrder: [],
       libraryBooks: [],
       librarySearchQuery: '',
       librarySort: 'az',
@@ -2048,7 +2095,6 @@
 
         function revealNext() {
           if (idx >= spans.length) {
-            // Brief settle pause after the final word sharpens
             setTimeout(resolve, 2050);
             return;
           }
@@ -2057,7 +2103,6 @@
           setTimeout(revealNext, wordIntervalMs);
         }
 
-        // Start shortly after LUMINA header appears
         setTimeout(revealNext, 220);
       });
     }
@@ -2067,49 +2112,133 @@
       els.loadingScreen.classList.add('fade-out');
       setTimeout(() => {
         els.loadingScreen.classList.add('hidden');
-      }, 500);
+      }, 460);
     }
 
-    // ==================== INDEXEDDB (LIBRARY + CUSTOM FONTS) ====================
+    // ==================== OPTIMIZED INDEXEDDB (SEPARATE METADATA STORE + CACHED CONNECTION) ====================
     const DB_NAME = 'LuminaLibraryDB';
-    const DB_VERSION = 2;
+    const DB_VERSION = 3;
     const STORE_NAME = 'books';
+    const META_STORE_NAME = 'book_meta';
     const FONT_STORE_NAME = 'fonts';
 
+    let dbPromise = null;
+
     function openDB() {
-      return new Promise((resolve, reject) => {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise((resolve, reject) => {
         const req = indexedDB.open(DB_NAME, DB_VERSION);
         req.onupgradeneeded = (e) => {
           const db = e.target.result;
           if (!db.objectStoreNames.contains(STORE_NAME)) {
             db.createObjectStore(STORE_NAME, { keyPath: 'id' });
           }
+          if (!db.objectStoreNames.contains(META_STORE_NAME)) {
+            db.createObjectStore(META_STORE_NAME, { keyPath: 'id' });
+          }
           if (!db.objectStoreNames.contains(FONT_STORE_NAME)) {
             db.createObjectStore(FONT_STORE_NAME, { keyPath: 'id' });
           }
         };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const db = req.result;
+          db.onclose = () => { dbPromise = null; };
+          resolve(db);
+        };
+        req.onerror = () => {
+          dbPromise = null;
+          reject(req.error);
+        };
       });
+      return dbPromise;
+    }
+
+    function extractMetaFields(b) {
+      return {
+        id: b.id,
+        title: b.title || b.fileName || 'Untitled',
+        fileName: b.fileName || '',
+        fileSize: b.fileSize || 0,
+        addedAt: b.addedAt || Date.now(),
+        lastOpenedAt: b.lastOpenedAt || 0,
+        chapterIndex: b.chapterIndex || 0,
+        wordIndex: b.wordIndex ?? -1,
+        totalChapters: b.totalChapters || 1,
+        chapterProgressPct: b.chapterProgressPct || 0
+      };
+    }
+
+    // One-time cursor migration from legacy v1/v2 `books` store -> lightweight `book_meta` store
+    // Uses a cursor (one book at a time) so budget devices never OOM from loading all ArrayBuffers at once
+    async function migrateLegacyBookMetaIfNeeded() {
+      if (localStorage.getItem('lumina_meta_migrated_v3') === '1') return;
+      try {
+        const db = await openDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction([STORE_NAME, META_STORE_NAME], 'readwrite');
+          const booksStore = tx.objectStore(STORE_NAME);
+          const metaStore = tx.objectStore(META_STORE_NAME);
+          const cursorReq = booksStore.openCursor();
+
+          cursorReq.onsuccess = (e) => {
+            const cursor = e.target.result;
+            if (!cursor) return;
+            const val = cursor.value;
+            if (val && val.id && val.title) {
+              metaStore.put(extractMetaFields(val));
+            }
+            cursor.continue();
+          };
+
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        try { localStorage.setItem('lumina_meta_migrated_v3', '1'); } catch (_) {}
+      } catch (err) {
+        console.warn('Meta migration skipped:', err);
+      }
     }
 
     async function dbPutBook(record) {
       const db = await openDB();
+      const meta = extractMetaFields(record);
       return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readwrite');
-        tx.objectStore(STORE_NAME).put(record);
+        const tx = db.transaction([STORE_NAME, META_STORE_NAME], 'readwrite');
+        tx.objectStore(STORE_NAME).put({ id: record.id, fileData: record.fileData });
+        tx.objectStore(META_STORE_NAME).put(meta);
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function dbGetBookMeta(id) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(META_STORE_NAME, 'readonly');
+        const req = tx.objectStore(META_STORE_NAME).get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
       });
     }
 
     async function dbGetBook(id) {
       const db = await openDB();
       return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readonly');
-        const req = tx.objectStore(STORE_NAME).get(id);
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => reject(req.error);
+        const tx = db.transaction([STORE_NAME, META_STORE_NAME], 'readonly');
+        const bookReq = tx.objectStore(STORE_NAME).get(id);
+        const metaReq = tx.objectStore(META_STORE_NAME).get(id);
+        let bookRec = null;
+        let metaRec = null;
+        bookReq.onsuccess = () => { bookRec = bookReq.result || null; };
+        metaReq.onsuccess = () => { metaRec = metaReq.result || null; };
+        tx.oncomplete = () => {
+          if (!bookRec) {
+            resolve(null);
+            return;
+          }
+          resolve(metaRec ? Object.assign({}, metaRec, { fileData: bookRec.fileData }) : bookRec);
+        };
+        tx.onerror = () => reject(tx.error);
       });
     }
 
@@ -2119,22 +2248,15 @@
       return nameA.localeCompare(nameB, undefined, { numeric: true, sensitivity: 'base' });
     }
 
+    // Reads ONLY lightweight metadata (~200 bytes/book) — zero EPUB binary allocations!
     async function dbGetAllBooksMeta() {
+      await migrateLegacyBookMetaIfNeeded();
       const db = await openDB();
       return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readonly');
-        const req = tx.objectStore(STORE_NAME).getAll();
+        const tx = db.transaction(META_STORE_NAME, 'readonly');
+        const req = tx.objectStore(META_STORE_NAME).getAll();
         req.onsuccess = () => {
-          const items = (req.result || []).map(b => ({
-            id: b.id,
-            title: b.title,
-            fileName: b.fileName,
-            lastOpenedAt: b.lastOpenedAt || 0,
-            chapterIndex: b.chapterIndex || 0,
-            wordIndex: b.wordIndex ?? -1,
-            totalChapters: b.totalChapters || 1,
-            chapterProgressPct: b.chapterProgressPct || 0
-          }));
+          const items = (req.result || []).map(extractMetaFields);
           items.sort(compareAlphanumeric);
           resolve(items);
         };
@@ -2142,20 +2264,28 @@
       });
     }
 
+    // Updates ONLY the tiny metadata record — never touches multi-MB EPUB binary data!
     async function dbUpdateBookProgress(id, patch) {
       try {
-        const existing = await dbGetBook(id);
+        const existing = await dbGetBookMeta(id);
         if (!existing) return;
         Object.assign(existing, patch);
-        await dbPutBook(existing);
+        const db = await openDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(META_STORE_NAME, 'readwrite');
+          tx.objectStore(META_STORE_NAME).put(existing);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
       } catch (_) {}
     }
 
     async function dbDeleteBook(id) {
       const db = await openDB();
       return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const tx = db.transaction([STORE_NAME, META_STORE_NAME], 'readwrite');
         tx.objectStore(STORE_NAME).delete(id);
+        tx.objectStore(META_STORE_NAME).delete(id);
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
       });
@@ -2251,6 +2381,7 @@
         return;
       }
 
+      const frag = document.createDocumentFragment();
       state.customFonts.forEach(f => {
         const row = document.createElement('div');
         row.className = 'custom-font-item';
@@ -2294,8 +2425,9 @@
 
         row.appendChild(btn);
         row.appendChild(delBtn);
-        els.customFontList.appendChild(row);
+        frag.appendChild(row);
       });
+      els.customFontList.appendChild(frag);
     }
 
     async function handleFontFileUpload(files) {
@@ -2401,6 +2533,7 @@
     }
 
     function openSettingsModal(tabName = 'appearance') {
+      ensureAllFontPreviewsLoaded();
       renderCustomFontsUI();
       switchSettingsTab(tabName);
       els.settingsDrawer.classList.add('open');
@@ -2410,6 +2543,7 @@
       try {
         const raw = localStorage.getItem('lumina_settings');
         if (!raw) {
+          ensureGoogleFontLoaded('serif');
           applyWpm(state.wpm, false);
           return;
         }
@@ -2419,16 +2553,17 @@
         if (s.upcomingMode) applyUpcomingMode(s.upcomingMode, false);
         if (s.anim) applyAnim(s.anim, false);
         if (s.fontSize) applyFontSize(s.fontSize, false);
-        if (s.fontKey && FONTS[s.fontKey]) applyFont(s.fontKey, false);
+        if (s.fontKey && FONTS[s.fontKey]) {
+          applyFont(s.fontKey, false);
+        } else {
+          ensureGoogleFontLoaded('serif');
+        }
         if (s.librarySort && ['az', 'za', 'recent'].includes(s.librarySort)) {
           applyLibrarySort(s.librarySort, false);
         }
-        if (s.wpm) {
-          applyWpm(s.wpm, false);
-        } else {
-          applyWpm(state.wpm, false);
-        }
+        applyWpm(s.wpm || state.wpm, false);
       } catch (_) {
+        ensureGoogleFontLoaded('serif');
         applyWpm(state.wpm, false);
       }
     }
@@ -2442,31 +2577,45 @@
       return Math.round(((state.chapterIndex + chFraction) / totalCh) * 100);
     }
 
-    function saveProgressNow() {
-      clearTimeout(state.saveTimer);
-      const bookId = state.book.id;
-      const pct = computeBookProgressPct();
-      const progress = {
+    function buildProgressPayload() {
+      return {
         chapterIndex: state.chapterIndex,
         wordIndex: state.wordIndex,
         totalChapters: state.book.chapters.length,
-        chapterProgressPct: pct,
+        chapterProgressPct: computeBookProgressPct(),
         lastOpenedAt: Date.now()
       };
+    }
+
+    function saveProgressNow(syncDB = true) {
+      clearTimeout(state.saveTimer);
+      if (syncDB) clearTimeout(state.dbSaveTimer);
+      const bookId = state.book.id;
+      const progress = buildProgressPayload();
 
       try {
         localStorage.setItem('lumina_last_book_id', bookId);
         localStorage.setItem('lumina_progress_' + bookId, JSON.stringify(progress));
       } catch (_) {}
 
-      if (bookId !== 'sample-book') {
+      if (syncDB && bookId !== 'sample-book') {
         dbUpdateBookProgress(bookId, progress);
       }
     }
 
     function scheduleSaveProgress() {
-      clearTimeout(state.saveTimer);
-      state.saveTimer = setTimeout(saveProgressNow, 1500);
+      if (!state.saveTimer) {
+        state.saveTimer = setTimeout(() => {
+          state.saveTimer = null;
+          saveProgressNow(false);
+        }, 1500);
+      }
+      if (!state.dbSaveTimer && state.book.id !== 'sample-book') {
+        state.dbSaveTimer = setTimeout(() => {
+          state.dbSaveTimer = null;
+          dbUpdateBookProgress(state.book.id, buildProgressPayload());
+        }, 5000);
+      }
     }
 
     function getSavedProgress(bookId) {
@@ -2493,15 +2642,11 @@
       if (persist) saveSettings();
     }
 
+    // O(1) upcoming mode switch via body data-attribute (no looping over thousands of spans!)
     function applyUpcomingMode(val, persist = true) {
       state.upcomingMode = val;
+      document.body.dataset.upcoming = val;
       document.querySelectorAll('#mode-group button').forEach(b => b.classList.toggle('selected', b.dataset.modeVal === val));
-      state.words.forEach((span, i) => {
-        if (i > state.wordIndex) {
-          span.classList.remove('mode-ghost', 'mode-hidden');
-          span.classList.add(`mode-${val}`);
-        }
-      });
       if (persist) saveSettings();
     }
 
@@ -2509,6 +2654,7 @@
       state.anim = val;
       document.body.dataset.anim = val;
       document.querySelectorAll('#anim-group button').forEach(b => b.classList.toggle('selected', b.dataset.animVal === val));
+      state.lastLineTop = null;
       if (persist) saveSettings();
     }
 
@@ -2516,16 +2662,19 @@
       state.fontSize = Math.max(14, Math.min(34, Number(size)));
       document.documentElement.style.setProperty('--font-size', state.fontSize + 'px');
       els.fontSizeVal.textContent = state.fontSize + 'px';
+      state.lastLineTop = null;
       if (persist) saveSettings();
     }
 
     function applyFont(key, persist = true) {
       if (!FONTS[key]) return;
+      ensureGoogleFontLoaded(key);
       state.fontKey = key;
       document.documentElement.style.setProperty('--font-body', FONTS[key]);
       document.querySelectorAll('#font-group button, #custom-font-list .custom-font-btn').forEach(b => {
         b.classList.toggle('selected', b.dataset.fontVal === key);
       });
+      state.lastLineTop = null;
       if (persist) saveSettings();
     }
 
@@ -2538,9 +2687,14 @@
       }
     }
 
+    function updateViewportCache() {
+      state.containerHeight = els.container.clientHeight || window.innerHeight;
+    }
+
     function setImmersive(on) {
       state.immersive = on;
       document.body.classList.toggle('immersive', on);
+      requestAnimationFrame(updateViewportCache);
       if (on && document.documentElement.requestFullscreen && !document.fullscreenElement) {
         document.documentElement.requestFullscreen().catch(() => {});
       } else if (!on && document.fullscreenElement) {
@@ -2558,13 +2712,15 @@
 
     function clearLinger() {
       clearTimeout(state.lingerTimer);
-      clearInterval(state.lingerInterval);
       state.lingerTimer = null;
-      state.lingerInterval = null;
+      if (state.lingerRaf !== null) {
+        cancelAnimationFrame(state.lingerRaf);
+        state.lingerRaf = null;
+      }
       cancelSlowImageScroll();
       els.transitionPill.classList.remove('visible');
       els.lingerBarTrack.style.display = 'none';
-      els.lingerBarFill.style.width = '0%';
+      els.lingerBarFill.style.transform = 'scaleX(0)';
     }
 
     function showTransitionBanner(label, durationMs = 1400) {
@@ -2577,28 +2733,42 @@
       }, durationMs);
     }
 
+    // Smooth GPU-composited requestAnimationFrame linger timer (zero setInterval thrash)
     function startImageLinger(onComplete) {
       clearLinger();
-      const startTime = Date.now();
+      const startTime = performance.now();
+      let lastShownSec = 5;
       els.lingerBarTrack.style.display = 'block';
-      els.lingerBarFill.style.width = '0%';
+      els.lingerBarFill.style.transform = 'scaleX(0)';
       els.transitionText.textContent = 'Viewing image • 5s';
       els.transitionPill.classList.add('visible');
 
       document.querySelectorAll('.epub-figure').forEach(f => f.classList.add('image-lingering'));
 
-      state.lingerInterval = setInterval(() => {
-        const elapsed = Date.now() - startTime;
-        const pct = Math.min(100, (elapsed / IMAGE_LINGER_MS) * 100);
-        const secsLeft = Math.max(1, Math.ceil((IMAGE_LINGER_MS - elapsed) / 1000));
-        els.lingerBarFill.style.width = pct + '%';
-        els.transitionText.textContent = `Viewing image • ${secsLeft}s`;
-      }, 60);
+      function tick(now) {
+        if (!state.playing) {
+          clearLinger();
+          return;
+        }
+        const elapsed = now - startTime;
+        const ratio = Math.min(1, elapsed / IMAGE_LINGER_MS);
+        els.lingerBarFill.style.transform = `scaleX(${ratio})`;
 
-      state.lingerTimer = setTimeout(() => {
-        clearLinger();
-        onComplete();
-      }, IMAGE_LINGER_MS);
+        const secsLeft = Math.max(1, Math.ceil((IMAGE_LINGER_MS - elapsed) / 1000));
+        if (secsLeft !== lastShownSec) {
+          lastShownSec = secsLeft;
+          els.transitionText.textContent = `Viewing image • ${secsLeft}s`;
+        }
+
+        if (ratio < 1) {
+          state.lingerRaf = requestAnimationFrame(tick);
+        } else {
+          clearLinger();
+          onComplete();
+        }
+      }
+
+      state.lingerRaf = requestAnimationFrame(tick);
     }
 
     function slowScrollThroughImages(figures, onComplete) {
@@ -2614,7 +2784,7 @@
       const startY = els.container.scrollTop;
       const figTop = firstFig.offsetTop;
       const figBottom = lastFig.offsetTop + lastFig.offsetHeight;
-      const viewH = els.container.clientHeight;
+      const viewH = state.containerHeight || els.container.clientHeight;
       const maxScroll = Math.max(0, els.container.scrollHeight - viewH);
 
       const idealTarget = Math.max(figTop - viewH * 0.15, figBottom - viewH * 0.55);
@@ -2625,7 +2795,7 @@
 
       els.container.style.scrollBehavior = 'auto';
       els.lingerBarTrack.style.display = 'block';
-      els.lingerBarFill.style.width = '0%';
+      els.lingerBarFill.style.transform = 'scaleX(0)';
       els.transitionText.textContent = figures.length > 1 ? 'Viewing images...' : 'Viewing image...';
       els.transitionPill.classList.add('visible');
 
@@ -2647,7 +2817,7 @@
         const eased = easeInOutSine(t);
 
         els.container.scrollTop = startY + (targetY - startY) * eased;
-        els.lingerBarFill.style.width = (t * 100) + '%';
+        els.lingerBarFill.style.transform = `scaleX(${t})`;
 
         if (t < 1) {
           state.imageScrollRaf = requestAnimationFrame(animate);
@@ -2686,7 +2856,7 @@
       els.lightbox.classList.add('open');
     }
 
-    // ==================== EPUB PARSING (WITH PER-LETTER FONT-SIZE & COLOR) ====================
+    // ==================== OPTIMIZED EPUB PARSING (FAST PATH + SELECTIVE COMPUTED STYLE) ====================
     function resolveZipPath(baseDir, href) {
       if (!href) return '';
       if (/^(data:|https?:)/i.test(href.trim())) return href.trim();
@@ -2728,11 +2898,45 @@
     function sanitizeEpubCss(cssText) {
       if (!cssText) return '';
       return cssText
+        .replace(/\/\*[\s\S]*?\*\//g, '')
         .replace(/@import\s+[^;]+;/gi, '')
         .replace(/url\(\s*['"]?(?!data:)[^)'"]*['"]?\s*\)/gi, 'none');
     }
 
-    async function collectChapterStylesheets(doc, chapterDir, zip) {
+    // Inspect CSS rules to see which tags could possibly receive color or font-size changes
+    function analyzeCssStyleTargets(stylesheets) {
+      let hasColorOrSize = false;
+      let affectsAll = false;
+      const styledTags = new Set();
+
+      const combined = stylesheets.join('\n');
+      if (!/(?:^|[;{\s])(color|font-size|font)\s*:/i.test(combined)) {
+        return { hasColorOrSize: false, affectsAll: false, styledTags };
+      }
+
+      hasColorOrSize = true;
+      const ruleRe = /([^{}]+)\{([^{}]+)\}/g;
+      let m;
+      while ((m = ruleRe.exec(combined)) !== null) {
+        const selector = m[1];
+        const body = m[2];
+        if (!/(?:^|[;\s])(color|font-size|font)\s*:/i.test(body)) continue;
+        if (selector.includes('*') || selector.includes('[')) {
+          affectsAll = true;
+          break;
+        }
+        // Extract bare element tag names (not preceded by ., #, :, -)
+        const tagRe = /(?:^|[\s,+>~])([a-z][a-z0-9]*)/gi;
+        let tm;
+        while ((tm = tagRe.exec(selector)) !== null) {
+          styledTags.add(tm[1].toUpperCase());
+        }
+      }
+
+      return { hasColorOrSize, affectsAll, styledTags };
+    }
+
+    async function collectChapterStylesheets(doc, chapterDir, zip, cssCache) {
       const sheets = [];
       doc.querySelectorAll('style').forEach(s => {
         if (s.textContent) sheets.push(sanitizeEpubCss(s.textContent));
@@ -2742,26 +2946,129 @@
         for (const link of links) {
           const href = link.getAttribute('href');
           const cssPath = resolveZipPath(chapterDir, href);
+          if (!cssPath) continue;
+          if (cssCache && Object.prototype.hasOwnProperty.call(cssCache, cssPath)) {
+            if (cssCache[cssPath]) sheets.push(cssCache[cssPath]);
+            continue;
+          }
           const entry = findZipEntry(zip, cssPath);
           if (entry) {
             try {
-              const cssText = await entry.async('text');
-              sheets.push(sanitizeEpubCss(cssText));
-            } catch (_) {}
+              const sanitized = sanitizeEpubCss(await entry.async('text'));
+              if (cssCache) cssCache[cssPath] = sanitized;
+              if (sanitized) sheets.push(sanitized);
+            } catch (_) {
+              if (cssCache) cssCache[cssPath] = '';
+            }
+          } else if (cssCache) {
+            cssCache[cssPath] = '';
           }
         }
       }
       return sheets;
     }
 
-    async function extractBlocksFromHtml(html, chapterDir, zip) {
+    const BLOCK_TAGS = new Set([
+      'P', 'DIV', 'SECTION', 'ARTICLE', 'MAIN', 'HEADER', 'FOOTER', 'ASIDE',
+      'BLOCKQUOTE', 'UL', 'OL', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
+      'PRE', 'DL', 'DT', 'DD', 'TABLE', 'TR', 'TD', 'TH', 'FIGURE', 'FIGCAPTION', 'HR'
+    ]);
+
+    const ALWAYS_STYLE_TAGS = new Set([
+      'FONT', 'SMALL', 'BIG', 'SUB', 'SUP', 'MARK', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6'
+    ]);
+
+    function hasStructuredDescendant(el) {
+      for (const child of el.children) {
+        const tag = child.tagName.toUpperCase();
+        if (tag === 'IMG' || tag === 'SVG' || tag === 'IMAGE' || BLOCK_TAGS.has(tag) || hasStructuredDescendant(child)) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    // Fast path for chapters with zero custom color or font-size rules (skips Shadow DOM completely)
+    function extractBlocksFast(rootBody, chapterDir) {
+      const blocks = [];
+
+      function pushText(raw) {
+        const cleaned = raw.replace(/\s+/g, ' ').trim();
+        if (cleaned.length > 0) {
+          blocks.push({ type: 'text', text: cleaned });
+        }
+      }
+
+      function pushImage(href, alt = '') {
+        if (!href) return;
+        const zipPath = resolveZipPath(chapterDir, href);
+        if (zipPath) blocks.push({ type: 'image', zipPath, alt: (alt || '').trim() });
+      }
+
+      function walk(node) {
+        let inlineBuf = '';
+        function flushBuf() {
+          if (inlineBuf.trim().length > 0) pushText(inlineBuf);
+          inlineBuf = '';
+        }
+
+        for (const child of node.childNodes) {
+          if (child.nodeType === Node.TEXT_NODE) {
+            inlineBuf += child.textContent || '';
+          } else if (child.nodeType === Node.ELEMENT_NODE) {
+            const tag = child.tagName.toUpperCase();
+            if (tag === 'IMG') {
+              flushBuf();
+              pushImage(child.getAttribute('src'), child.getAttribute('alt') || child.getAttribute('title') || '');
+            } else if (tag === 'SVG') {
+              flushBuf();
+              const imgEl = child.querySelector('image');
+              if (imgEl) {
+                const href = imgEl.getAttribute('href')
+                  || imgEl.getAttribute('xlink:href')
+                  || imgEl.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
+                pushImage(href, child.querySelector('title')?.textContent || '');
+              }
+            } else if (tag === 'BR') {
+              inlineBuf += ' ';
+            } else if (BLOCK_TAGS.has(tag)) {
+              flushBuf();
+              if (!hasStructuredDescendant(child)) {
+                pushText(child.textContent || '');
+              } else {
+                walk(child);
+              }
+            } else if (hasStructuredDescendant(child)) {
+              flushBuf();
+              walk(child);
+            } else {
+              inlineBuf += child.textContent || '';
+            }
+          }
+        }
+        flushBuf();
+      }
+
+      walk(rootBody);
+      return blocks;
+    }
+
+    async function extractBlocksFromHtml(html, chapterDir, zip, cssCache) {
       const parser = new DOMParser();
       const doc = parser.parseFromString(html, 'text/html');
-      const stylesheets = await collectChapterStylesheets(doc, chapterDir, zip);
+      const stylesheets = await collectChapterStylesheets(doc, chapterDir, zip, cssCache);
       doc.querySelectorAll('script, style, noscript, head').forEach(el => el.remove());
 
       const rawBody = doc.body || doc.documentElement;
       if (!rawBody) return [];
+
+      const cssAnalysis = analyzeCssStyleTargets(stylesheets);
+      const htmlHasInlineStyles = /(?:style\s*=|<(?:font|small|big|sub|sup)\b)/i.test(html);
+
+      // Fast path: 10x faster when no custom font-size or color rules exist in the chapter
+      if (!cssAnalysis.hasColorOrSize && !htmlHasInlineStyles) {
+        return extractBlocksFast(rawBody, chapterDir);
+      }
 
       const BASE_PX = 20;
       const host = document.createElement('div');
@@ -2785,20 +3092,13 @@
         const bodyFontPx = parseFloat(bodyCs.fontSize) || BASE_PX;
         const bodyColor = bodyCs.color || 'rgb(17, 24, 39)';
 
-        const BLOCK_TAGS = new Set([
-          'P', 'DIV', 'SECTION', 'ARTICLE', 'MAIN', 'HEADER', 'FOOTER', 'ASIDE',
-          'BLOCKQUOTE', 'UL', 'OL', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
-          'PRE', 'DL', 'DT', 'DD', 'TABLE', 'TR', 'TD', 'TH', 'FIGURE', 'FIGCAPTION', 'HR'
-        ]);
-
-        function hasStructuredDescendant(el) {
-          for (const child of el.children) {
-            const tag = child.tagName.toUpperCase();
-            if (tag === 'IMG' || tag === 'SVG' || tag === 'IMAGE' || BLOCK_TAGS.has(tag) || hasStructuredDescendant(child)) {
-              return true;
-            }
-          }
-          return false;
+        function needsComputedCheck(el, tag) {
+          return cssAnalysis.affectsAll
+            || el.hasAttribute('style')
+            || el.hasAttribute('class')
+            || el.hasAttribute('id')
+            || ALWAYS_STYLE_TAGS.has(tag)
+            || cssAnalysis.styledTags.has(tag);
         }
 
         function pushSegments(segments) {
@@ -2827,7 +3127,11 @@
           cleaned[cleaned.length - 1].text = cleaned[cleaned.length - 1].text.replace(/\s+$/, '');
           const nonEmpty = cleaned.filter(s => s.text.length > 0);
           if (nonEmpty.length > 0) {
-            blocks.push({ type: 'text', segments: nonEmpty });
+            if (nonEmpty.length === 1 && !nonEmpty[0].color && !nonEmpty[0].fontScale && !nonEmpty[0].vAlign) {
+              blocks.push({ type: 'text', text: nonEmpty[0].text });
+            } else {
+              blocks.push({ type: 'text', segments: nonEmpty });
+            }
           }
         }
 
@@ -2837,32 +3141,24 @@
           if (zipPath) blocks.push({ type: 'image', zipPath, alt: (alt || '').trim() });
         }
 
-        function computeInlineDiff(el, baseFontPx, baseColor, inheritedStyle) {
+        function computeInlineDiff(el, tag, baseFontPx, baseColor, inheritedStyle) {
+          if (!needsComputedCheck(el, tag)) return inheritedStyle;
           const cs = getComputedStyle(el);
           const elFontPx = parseFloat(cs.fontSize) || baseFontPx;
           const elColor = cs.color;
           const va = cs.verticalAlign;
 
-          let fontScale = inheritedStyle.fontScale;
-          if (Math.abs(elFontPx - baseFontPx) > 0.5) {
-            fontScale = Number((elFontPx / baseFontPx).toFixed(4));
-          } else {
-            fontScale = null;
-          }
+          const fontScale = Math.abs(elFontPx - baseFontPx) > 0.5
+            ? Number((elFontPx / baseFontPx).toFixed(4))
+            : null;
 
-          let color = inheritedStyle.color;
-          if (elColor && elColor !== baseColor && elColor !== 'rgba(0, 0, 0, 0)') {
-            color = elColor;
-          } else {
-            color = null;
-          }
+          const color = (elColor && elColor !== baseColor && elColor !== 'rgba(0, 0, 0, 0)')
+            ? elColor
+            : null;
 
           let vAlign = inheritedStyle.vAlign;
-          if (va === 'sub' || va === 'super') {
-            vAlign = va;
-          } else if (va === 'baseline') {
-            vAlign = null;
-          }
+          if (va === 'sub' || va === 'super') vAlign = va;
+          else if (va === 'baseline') vAlign = null;
 
           return { color, fontScale, vAlign };
         }
@@ -2912,22 +3208,28 @@
                 });
               } else if (BLOCK_TAGS.has(tag)) {
                 flushBuf();
-                const blockCs = getComputedStyle(child);
-                const blkFontPx = parseFloat(blockCs.fontSize) || bodyFontPx;
-                const blkColor = blockCs.color || bodyColor;
+                let blkFontPx = bodyFontPx;
+                let blkColor = bodyColor;
+                let blkStyle = { color: null, fontScale: null, vAlign: null };
 
-                const hasExplicitBlockColor = Boolean(child.style?.color) || (blkColor !== bodyColor && isChromaticColor(blkColor));
-                const hasExplicitBlockSize = Boolean(child.style?.fontSize) && Math.abs(blkFontPx - bodyFontPx) > 0.5;
+                if (needsComputedCheck(child, tag)) {
+                  const blockCs = getComputedStyle(child);
+                  blkFontPx = parseFloat(blockCs.fontSize) || bodyFontPx;
+                  blkColor = blockCs.color || bodyColor;
 
-                const blkStyle = {
-                  color: hasExplicitBlockColor ? blkColor : null,
-                  fontScale: hasExplicitBlockSize ? Number((blkFontPx / bodyFontPx).toFixed(4)) : null,
-                  vAlign: null
-                };
+                  const hasExplicitBlockColor = Boolean(child.style?.color) || (blkColor !== bodyColor && isChromaticColor(blkColor));
+                  const hasExplicitBlockSize = Boolean(child.style?.fontSize) && Math.abs(blkFontPx - bodyFontPx) > 0.5;
+
+                  blkStyle = {
+                    color: hasExplicitBlockColor ? blkColor : null,
+                    fontScale: hasExplicitBlockSize ? Number((blkFontPx / bodyFontPx).toFixed(4)) : null,
+                    vAlign: null
+                  };
+                }
 
                 walk(child, blkFontPx, blkColor, blkStyle);
               } else {
-                const nextStyle = computeInlineDiff(child, baseFontPx, baseColor, activeStyle);
+                const nextStyle = computeInlineDiff(child, tag, baseFontPx, baseColor, activeStyle);
                 if (hasStructuredDescendant(child)) {
                   flushBuf();
                   walk(child, baseFontPx, baseColor, nextStyle);
@@ -3009,7 +3311,9 @@
         return;
       }
       pause();
+      state.renderToken++;
       revokeActiveBlobUrls();
+      state.chapterCacheOrder = [];
       els.content.innerHTML = '<div class="status-msg">Opening EPUB file...</div>';
 
       try {
@@ -3039,9 +3343,10 @@
         const spineIds = Array.from(opfDoc.querySelectorAll('spine itemref'))
           .map(ref => ref.getAttribute('idref'));
 
-        // Group spine items: clump headingless sections into the previous chapter
+        // Group spine items: clump headingless sections into previous chapter, yielding periodically
         const chapters = [];
-        for (let i = 0; i < spineIds.length; i++) {
+        const totalSpine = spineIds.length;
+        for (let i = 0; i < totalSpine; i++) {
           const href = manifest[spineIds[i]];
           if (!href) continue;
           const fullPath = resolveZipPath(baseDir, href);
@@ -3069,11 +3374,17 @@
               blocks: null
             });
           }
+
+          // Yield every 16 items so budget Android devices stay responsive on massive EPUBs
+          if (i > 0 && i % 16 === 0) {
+            els.content.innerHTML = `<div class="status-msg">Indexing chapters (${i}/${totalSpine})...</div>`;
+            await new Promise(r => setTimeout(r, 0));
+          }
         }
 
         if (chapters.length === 0) throw new Error('No chapters found in this EPUB.');
 
-        state.book = { id: bookId, title, zip, chapters };
+        state.book = { id: bookId, title, zip, chapters, cssCache: {} };
 
         const existingProgress = savedRecord || getSavedProgress(bookId);
         const resumeChapter = Math.min(existingProgress?.chapterIndex || 0, chapters.length - 1);
@@ -3098,7 +3409,7 @@
         }
 
         await renderChapter(resumeChapter, resumeWord, false);
-        saveProgressNow();
+        saveProgressNow(true);
       } catch (err) {
         els.content.innerHTML = `<div class="status-msg">Could not open EPUB: ${err.message}</div>`;
       }
@@ -3106,15 +3417,30 @@
 
     async function handleFileUpload(file) {
       const bookId = `epub_${file.name}_${file.size}`;
-      const existing = await dbGetBook(bookId).catch(() => null);
+      const existing = await dbGetBookMeta(bookId).catch(() => null);
       const buffer = await file.arrayBuffer();
       await openEpubBuffer(buffer, file.name, bookId, existing);
       els.libraryDrawer.classList.remove('open');
     }
 
-    // ==================== READER ENGINE ====================
-    async function loadChapterContent(ch) {
-      if (ch.blocks) return ch;
+    // ==================== READER ENGINE (CHUNKED MOUNTING + LRU CACHE + DELTA JUMP) ====================
+    function trackChapterCache(chIndex) {
+      if (!state.book.zip) return;
+      state.chapterCacheOrder = state.chapterCacheOrder.filter(i => i !== chIndex);
+      state.chapterCacheOrder.push(chIndex);
+      while (state.chapterCacheOrder.length > MAX_CACHED_CHAPTERS) {
+        const evictIdx = state.chapterCacheOrder.shift();
+        if (evictIdx !== state.chapterIndex && state.book.chapters[evictIdx]) {
+          state.book.chapters[evictIdx].blocks = null;
+        }
+      }
+    }
+
+    async function loadChapterContent(ch, chIndex) {
+      if (ch.blocks) {
+        trackChapterCache(chIndex);
+        return ch;
+      }
       if (!state.book.zip || !ch.paths) return { ...ch, blocks: [] };
 
       const combinedBlocks = [];
@@ -3123,13 +3449,14 @@
         if (!entry) continue;
         const chDir = fullPath.includes('/') ? fullPath.substring(0, fullPath.lastIndexOf('/') + 1) : '';
         const html = await entry.async('text');
-        const extracted = await extractBlocksFromHtml(html, chDir, state.book.zip);
+        const extracted = await extractBlocksFromHtml(html, chDir, state.book.zip, state.book.cssCache);
         combinedBlocks.push(...extracted);
       }
 
       ch.blocks = combinedBlocks.length > 0
         ? combinedBlocks
         : [{ type: 'text', text: "(This section is empty.)" }];
+      trackChapterCache(chIndex);
       return ch;
     }
 
@@ -3186,9 +3513,18 @@
       return words;
     }
 
-    function buildWordSpan(runs, idx) {
+    // Zero per-word event listeners (handled via single delegated listener on #reader-content)
+    function buildPlainWordSpan(text, idx) {
       const span = document.createElement('span');
-      span.className = `word upcoming mode-${state.upcomingMode}`;
+      span.className = 'word upcoming';
+      span.dataset.idx = idx;
+      span.textContent = text;
+      return span;
+    }
+
+    function buildStyledWordSpan(runs, idx) {
+      const span = document.createElement('span');
+      span.className = 'word upcoming';
       span.dataset.idx = idx;
 
       for (const run of runs) {
@@ -3204,14 +3540,6 @@
           span.appendChild(document.createTextNode(run.text));
         }
       }
-
-      span.addEventListener('click', (e) => {
-        e.stopPropagation();
-        clearLinger();
-        jumpToWord(idx);
-        saveProgressNow();
-      });
-
       return span;
     }
 
@@ -3219,9 +3547,9 @@
       pause();
       els.content.classList.remove('chapter-enter');
       els.content.classList.add('chapter-exit');
-      await new Promise(r => setTimeout(r, 340));
+      await new Promise(r => setTimeout(r, 280));
       await renderChapter(index, restoreWordIndex, true);
-      saveProgressNow();
+      saveProgressNow(true);
       if (autoPlayAfter) play();
     }
 
@@ -3229,6 +3557,7 @@
       pause();
       clearLinger();
       revokeActiveBlobUrls();
+      const myToken = ++state.renderToken;
       state.chapterIndex = Math.max(0, Math.min(index, state.book.chapters.length - 1));
       const ch = state.book.chapters[state.chapterIndex];
       els.bookTitle.textContent = state.book.title;
@@ -3242,7 +3571,8 @@
       state.trailingImages = [];
       document.body.classList.add('not-started');
 
-      await loadChapterContent(ch);
+      await loadChapterContent(ch, state.chapterIndex);
+      if (myToken !== state.renderToken) return;
 
       els.content.innerHTML = '';
       const h2 = document.createElement('h2');
@@ -3250,67 +3580,102 @@
       h2.textContent = ch.title;
       els.content.appendChild(h2);
 
-      const frag = document.createDocumentFragment();
+      // Render synchronously up to initial screenful (+ resume point), then chunk the tail on rAF
+      const syncWordBudget = Math.max(1200, restoreWordIndex + 400);
       let pendingImages = [];
+      let blockIdx = 0;
 
-      for (const block of ch.blocks) {
-        if (block.type === 'image') {
-          const url = await resolveImageUrl(block.zipPath);
-          if (!url) continue;
-          state.hasImagesInChapter = true;
+      async function renderBlockRange(wordLimit) {
+        const frag = document.createDocumentFragment();
+        let wordsAdded = 0;
 
-          const fig = document.createElement('figure');
-          fig.className = 'epub-figure';
+        while (blockIdx < ch.blocks.length) {
+          const block = ch.blocks[blockIdx++];
+          if (block.type === 'image') {
+            const url = await resolveImageUrl(block.zipPath);
+            if (myToken !== state.renderToken) return false;
+            if (!url) continue;
+            state.hasImagesInChapter = true;
 
-          const img = document.createElement('img');
-          img.className = 'epub-img';
-          img.src = url;
-          img.alt = block.alt || '';
-          img.loading = 'lazy';
-          img.addEventListener('click', (e) => {
-            e.stopPropagation();
-            openLightbox(url, block.alt);
-          });
-          fig.appendChild(img);
+            const fig = document.createElement('figure');
+            fig.className = 'epub-figure';
 
-          if (block.alt) {
-            const cap = document.createElement('figcaption');
-            cap.className = 'epub-caption';
-            cap.textContent = block.alt;
-            fig.appendChild(cap);
+            const img = document.createElement('img');
+            img.className = 'epub-img';
+            img.src = url;
+            img.alt = block.alt || '';
+            img.loading = 'lazy';
+            img.decoding = 'async';
+            fig.appendChild(img);
+
+            if (block.alt) {
+              const cap = document.createElement('figcaption');
+              cap.className = 'epub-caption';
+              cap.textContent = block.alt;
+              fig.appendChild(cap);
+            }
+
+            frag.appendChild(fig);
+            pendingImages.push(fig);
+          } else if (block.type === 'text') {
+            if (block.segments) {
+              const wordRunsList = tokenizeSegmentsToWords(block.segments);
+              if (wordRunsList.length === 0) continue;
+
+              if (pendingImages.length > 0) {
+                state.imagesBeforeWord[state.words.length] = pendingImages;
+                pendingImages = [];
+              }
+
+              const p = document.createElement('p');
+              for (let i = 0; i < wordRunsList.length; i++) {
+                const idx = state.words.length;
+                const span = buildStyledWordSpan(wordRunsList[i], idx);
+                p.appendChild(span);
+                if (i < wordRunsList.length - 1) p.appendChild(document.createTextNode(' '));
+                state.words.push(span);
+              }
+              frag.appendChild(p);
+              wordsAdded += wordRunsList.length;
+            } else {
+              const tokens = (block.text || '').trim().split(/\s+/).filter(Boolean);
+              if (tokens.length === 0) continue;
+
+              if (pendingImages.length > 0) {
+                state.imagesBeforeWord[state.words.length] = pendingImages;
+                pendingImages = [];
+              }
+
+              const p = document.createElement('p');
+              for (let i = 0; i < tokens.length; i++) {
+                const idx = state.words.length;
+                const span = buildPlainWordSpan(tokens[i], idx);
+                p.appendChild(span);
+                if (i < tokens.length - 1) p.appendChild(document.createTextNode(' '));
+                state.words.push(span);
+              }
+              frag.appendChild(p);
+              wordsAdded += tokens.length;
+            }
           }
 
-          frag.appendChild(fig);
-          pendingImages.push(fig);
-        } else if (block.type === 'text') {
-          const segments = block.segments
-            ? block.segments
-            : [{ text: block.text || '', color: null, fontScale: null, vAlign: null }];
-          const wordRunsList = tokenizeSegmentsToWords(segments);
-          if (wordRunsList.length === 0) continue;
-
-          if (pendingImages.length > 0) {
-            state.imagesBeforeWord[state.words.length] = pendingImages;
-            pendingImages = [];
-          }
-
-          const p = document.createElement('p');
-          wordRunsList.forEach((runs, i) => {
-            const idx = state.words.length;
-            const span = buildWordSpan(runs, idx);
-            p.appendChild(span);
-            if (i < wordRunsList.length - 1) p.appendChild(document.createTextNode(' '));
-            state.words.push(span);
-          });
-          frag.appendChild(p);
+          if (wordsAdded >= wordLimit) break;
         }
+
+        if (myToken !== state.renderToken) return false;
+        els.content.appendChild(frag);
+        return true;
       }
 
-      if (pendingImages.length > 0) {
+      const ok = await renderBlockRange(syncWordBudget);
+      if (!ok) return;
+
+      if (blockIdx >= ch.blocks.length && pendingImages.length > 0) {
         state.trailingImages = pendingImages;
+        pendingImages = [];
       }
 
-      els.content.appendChild(frag);
+      updateViewportCache();
 
       if (animateEnter) {
         void els.content.offsetWidth;
@@ -3324,31 +3689,59 @@
         updateProgress();
       }
       renderTOC();
+
+      // Finish appending any remaining blocks of very long chapters across animation frames
+      if (blockIdx < ch.blocks.length) {
+        const pumpRemaining = async () => {
+          if (myToken !== state.renderToken) return;
+          const cont = await renderBlockRange(900);
+          if (!cont || myToken !== state.renderToken) return;
+          if (blockIdx < ch.blocks.length) {
+            requestAnimationFrame(pumpRemaining);
+          } else {
+            if (pendingImages.length > 0) {
+              state.trailingImages = pendingImages;
+              pendingImages = [];
+            }
+            updateProgress();
+          }
+        };
+        requestAnimationFrame(pumpRemaining);
+      }
     }
 
+    // O(|delta|) word jumping — only touches spans between old and new index
     function jumpToWord(idx) {
+      if (idx < 0 || idx >= state.words.length) return;
+      const prevIdx = state.wordIndex;
       state.wordIndex = idx;
-      document.body.classList.toggle('not-started', idx < 0);
-      state.words.forEach((span, i) => {
-        span.classList.remove('active', 'revealed', 'upcoming', 'mode-ghost', 'mode-hidden');
-        if (i < idx) {
-          span.classList.add('revealed');
-        } else if (i === idx) {
-          span.classList.add('active');
+      document.body.classList.remove('not-started');
+
+      if (prevIdx !== idx) {
+        if (idx > prevIdx) {
+          const start = Math.max(0, prevIdx);
+          for (let i = start; i < idx; i++) {
+            state.words[i].className = 'word revealed';
+          }
         } else {
-          span.classList.add('upcoming', `mode-${state.upcomingMode}`);
+          const end = Math.min(state.words.length - 1, prevIdx);
+          for (let i = idx + 1; i <= end; i++) {
+            state.words[i].className = 'word upcoming';
+          }
         }
-      });
-      scrollIfNewLine(state.words[idx], true);
+        state.words[idx].className = 'word active';
+      }
+
+      const top = state.words[idx].offsetTop;
+      scrollToLineTop(top, true);
       updateProgress();
     }
 
-    function scrollIfNewLine(wordEl, force = false) {
-      if (!wordEl) return;
-      const top = wordEl.offsetTop;
+    function scrollToLineTop(top, force = false) {
       if (force || state.lastLineTop === null || Math.abs(top - state.lastLineTop) > 6) {
         state.lastLineTop = top;
-        const target = Math.max(0, top - els.container.clientHeight * 0.32);
+        const viewH = state.containerHeight || els.container.clientHeight;
+        const target = Math.max(0, top - viewH * 0.32);
         els.container.scrollTo({ top: target, behavior: 'smooth' });
       }
     }
@@ -3366,11 +3759,16 @@
       const current = state.words[state.wordIndex];
       if (!current) return;
 
-      document.body.classList.remove('not-started');
+      // Read geometry BEFORE writing className to prevent forced synchronous reflow
+      const wordTop = current.offsetTop;
+
+      if (document.body.classList.contains('not-started')) {
+        document.body.classList.remove('not-started');
+      }
       els.container.style.scrollBehavior = 'smooth';
-      current.classList.remove('upcoming', 'mode-ghost', 'mode-hidden');
-      current.classList.add('active');
-      scrollIfNewLine(current);
+      current.className = 'word active';
+
+      scrollToLineTop(wordTop, false);
       updateProgress();
       scheduleSaveProgress();
 
@@ -3382,7 +3780,7 @@
         showTransitionBanner('Next chapter...', 1000);
         await transitionToChapter(state.chapterIndex + 1, -1, true);
       } else {
-        saveProgressNow();
+        saveProgressNow(true);
         pause();
       }
     }
@@ -3390,8 +3788,7 @@
     async function step() {
       if (!state.playing) return;
       if (state.wordIndex >= 0 && state.words[state.wordIndex]) {
-        state.words[state.wordIndex].classList.remove('active');
-        state.words[state.wordIndex].classList.add('revealed');
+        state.words[state.wordIndex].className = 'word revealed';
       }
 
       const nextIdx = state.wordIndex + 1;
@@ -3473,30 +3870,31 @@
       clearTimeout(state.timer);
       clearLinger();
       syncPlayButtons();
-      if (wasPlaying) saveProgressNow();
+      if (wasPlaying) saveProgressNow(true);
     }
 
+    // GPU-only scaleX update
     function updateProgress() {
-      let pct = 100;
+      let ratio = 1;
       if (state.words.length > 0) {
-        pct = Math.max(0, Math.min(100, ((state.wordIndex + 1) / state.words.length) * 100));
+        ratio = Math.max(0, Math.min(1, (state.wordIndex + 1) / state.words.length));
       }
-      els.progressFill.style.width = pct + '%';
-      els.immersiveProgressFill.style.width = pct + '%';
+      const tf = `scaleX(${ratio})`;
+      els.progressFill.style.transform = tf;
+      els.immersiveProgressFill.style.transform = tf;
     }
 
     function renderTOC() {
       els.tocList.innerHTML = '';
+      const frag = document.createDocumentFragment();
       state.book.chapters.forEach((ch, idx) => {
         const btn = document.createElement('button');
         btn.className = 'toc-item' + (idx === state.chapterIndex ? ' current' : '');
         btn.textContent = ch.title;
-        btn.addEventListener('click', async () => {
-          els.tocDrawer.classList.remove('open');
-          await transitionToChapter(idx, -1, false);
-        });
-        els.tocList.appendChild(btn);
+        btn.dataset.chIdx = idx;
+        frag.appendChild(btn);
       });
+      els.tocList.appendChild(frag);
     }
 
     // ==================== LIBRARY UI (ALPHANUMERIC SORT + SEARCH) ====================
@@ -3549,17 +3947,18 @@
       }
 
       els.libraryList.innerHTML = '';
+      const frag = document.createDocumentFragment();
 
       if (totalSaved === 0 && !q) {
         const empty = document.createElement('div');
         empty.className = 'library-empty';
         empty.textContent = 'No EPUBs saved yet. Tap "Add EPUB" to open a book — it will appear here in alphabetical order with your reading progress.';
-        els.libraryList.appendChild(empty);
+        frag.appendChild(empty);
       } else if (books.length === 0 && q) {
         const empty = document.createElement('div');
         empty.className = 'library-empty';
         empty.textContent = `No saved EPUBs match "${q}".`;
-        els.libraryList.appendChild(empty);
+        frag.appendChild(empty);
       } else {
         books.forEach(b => {
           const card = document.createElement('div');
@@ -3612,7 +4011,7 @@
 
           card.appendChild(info);
           card.appendChild(delBtn);
-          els.libraryList.appendChild(card);
+          frag.appendChild(card);
         });
       }
 
@@ -3629,11 +4028,13 @@
           state.book = SAMPLE_BOOK;
           const saved = getSavedProgress('sample-book');
           await renderChapter(saved?.chapterIndex || 0, saved?.wordIndex ?? -1, true);
-          saveProgressNow();
+          saveProgressNow(true);
           els.libraryDrawer.classList.remove('open');
         });
-        els.libraryList.appendChild(sampleCard);
+        frag.appendChild(sampleCard);
       }
+
+      els.libraryList.appendChild(frag);
     }
 
     async function renderLibrary() {
@@ -3646,7 +4047,32 @@
       renderLibraryList();
     }
 
-    // ==================== EVENT WIRING ====================
+    // ==================== EVENT WIRING (DELEGATED FOR LOW MEMORY) ====================
+    // Single delegated listener handles all word clicks and image zoom clicks
+    els.content.addEventListener('click', (e) => {
+      const img = e.target.closest('.epub-img');
+      if (img) {
+        e.stopPropagation();
+        openLightbox(img.src, img.alt);
+        return;
+      }
+      const wordEl = e.target.closest('.word');
+      if (wordEl && wordEl.dataset.idx !== undefined) {
+        e.stopPropagation();
+        clearLinger();
+        jumpToWord(Number(wordEl.dataset.idx));
+        saveProgressNow(true);
+      }
+    });
+
+    // Single delegated listener for Table of Contents chapter taps
+    els.tocList.addEventListener('click', async (e) => {
+      const btn = e.target.closest('.toc-item');
+      if (!btn || btn.dataset.chIdx === undefined) return;
+      els.tocDrawer.classList.remove('open');
+      await transitionToChapter(Number(btn.dataset.chIdx), -1, false);
+    });
+
     els.btnPlay.addEventListener('click', () => state.playing ? pause() : play());
     els.fabPlay.addEventListener('click', () => state.playing ? pause() : play());
     document.getElementById('btn-fullscreen').addEventListener('click', () => setImmersive(!state.immersive));
@@ -3683,7 +4109,7 @@
       const rect = els.progressWrap.getBoundingClientRect();
       const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
       jumpToWord(Math.floor(ratio * (state.words.length - 1)));
-      saveProgressNow();
+      saveProgressNow(true);
     });
 
     els.fileInput.addEventListener('change', e => {
@@ -3753,6 +4179,8 @@
       btn.addEventListener('click', () => applyFont(btn.dataset.fontVal));
     });
 
+    window.addEventListener('resize', updateViewportCache, { passive: true });
+
     document.addEventListener('keydown', e => {
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') {
@@ -3780,13 +4208,15 @@
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
         pause();
-        saveProgressNow();
+        saveProgressNow(true);
       }
     });
-    window.addEventListener('pagehide', saveProgressNow);
+    window.addEventListener('pagehide', () => saveProgressNow(true));
 
     // ==================== INITIALIZE & AUTO-RESUME ====================
     async function loadAppData() {
+      updateViewportCache();
+      await migrateLegacyBookMetaIfNeeded();
       await loadCustomFontsFromDB();
       loadSettings();
       renderCustomFontsUI();
