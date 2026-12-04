@@ -324,7 +324,7 @@
     }
 
     .splash-word.revealed {
-      animation: splashBlur 0.34s ease-out forwards;
+      animation: splashBlur 0.45s ease-out forwards;
     }
 
     @keyframes splashBlur {
@@ -2044,12 +2044,12 @@
         });
 
         let idx = 0;
-        const wordIntervalMs = 190;
+        const wordIntervalMs = 250;
 
         function revealNext() {
           if (idx >= spans.length) {
             // Brief settle pause after the final word sharpens
-            setTimeout(resolve, 650);
+            setTimeout(resolve, 2050);
             return;
           }
           spans[idx].classList.add('revealed');
