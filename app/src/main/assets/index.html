@@ -211,6 +211,150 @@
       flex-shrink: 0;
     }
 
+    /* ==================== EXPRESSIVE LOADING SCREEN ==================== */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: var(--md-bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 28px;
+      text-align: center;
+      overflow: hidden;
+      transition: opacity 0.48s var(--ease-emphasized), transform 0.48s var(--ease-emphasized);
+    }
+
+    #loading-screen::before {
+      content: '';
+      position: absolute;
+      width: min(82vw, 440px);
+      height: min(82vw, 440px);
+      border-radius: 50%;
+      background: radial-gradient(circle, color-mix(in srgb, var(--md-primary-container) 55%, transparent) 0%, transparent 72%);
+      pointer-events: none;
+    }
+
+    #loading-screen.fade-out {
+      opacity: 0;
+      transform: scale(1.03);
+      pointer-events: none;
+    }
+
+    #loading-screen.hidden {
+      display: none;
+    }
+
+    .splash-inner {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      max-width: 440px;
+    }
+
+    .splash-brand-lockup {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      animation: splashTitleIn 0.55s var(--spring-standard) both;
+    }
+
+    .splash-emblem {
+      width: 52px;
+      height: 52px;
+      border-radius: 18px;
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 24px;
+      letter-spacing: -0.04em;
+      position: relative;
+      box-shadow: var(--md-shadow);
+    }
+
+    .splash-emblem::after {
+      content: '';
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--md-primary);
+    }
+
+    .splash-brand-name {
+      font-family: var(--font-ui);
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.34em;
+      text-indent: 0.34em;
+      color: var(--md-primary);
+      text-transform: uppercase;
+    }
+
+    @keyframes splashTitleIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .splash-quote {
+      font-family: var(--font-body);
+      font-size: clamp(22px, 5.6vw, 30px);
+      font-style: italic;
+      line-height: 1.55;
+      color: var(--md-on-surface);
+      letter-spacing: -0.01em;
+    }
+
+    .splash-word {
+      display: inline-block;
+      opacity: 0;
+      filter: blur(5px);
+      will-change: opacity, filter;
+    }
+
+    .splash-word.revealed {
+      animation: splashBlur 0.34s ease-out forwards;
+    }
+
+    @keyframes splashBlur {
+      from { opacity: 0.15; filter: blur(5px); }
+      to { opacity: 1; filter: blur(0); }
+    }
+
+    .splash-loader-track {
+      width: 112px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--md-surface-highest);
+      overflow: hidden;
+      margin-top: 8px;
+      opacity: 0.85;
+    }
+
+    .splash-loader-bar {
+      width: 45%;
+      height: 100%;
+      border-radius: 999px;
+      background: var(--md-primary);
+      animation: splashIndeterminate 1.25s var(--ease-emphasized) infinite;
+    }
+
+    @keyframes splashIndeterminate {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(260%); }
+    }
+
     /* ==================== EXPRESSIVE TOP APP BAR ==================== */
     header {
       display: flex;
@@ -639,11 +783,12 @@
       -webkit-backdrop-filter: blur(18px);
       border: 1px solid color-mix(in srgb, var(--md-outline-variant) 55%, transparent);
       border-radius: 28px;
-      padding: 10px 14px 12px 14px;
+      padding: 10px 12px 12px 12px;
       box-shadow: var(--md-shadow-lg);
       display: flex;
       flex-direction: column;
       gap: 10px;
+      overflow: hidden;
     }
 
     #progress-wrap {
@@ -694,29 +839,32 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 6px;
+      width: 100%;
+      min-width: 0;
     }
 
     .playback-group {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .playback-group .icon-btn {
-      width: 44px;
-      height: 44px;
+      width: 38px;
+      height: 38px;
       background: var(--md-surface-high);
       color: var(--md-on-surface);
     }
 
     /* Expressive shape-morphing Play/Pause pill */
     #btn-play {
-      height: 46px;
-      min-width: 118px;
-      padding: 0 20px;
+      height: 42px;
+      min-width: 96px;
+      padding: 0 15px;
       border-radius: 999px;
-      font-size: 14.5px;
+      font-size: 13.5px;
       font-weight: 700;
       letter-spacing: -0.01em;
       background: var(--md-primary);
@@ -725,23 +873,59 @@
     }
 
     #btn-play.is-playing {
-      border-radius: 16px;
+      border-radius: 14px;
       background: var(--md-primary-container);
       color: var(--md-on-primary-container);
       box-shadow: none;
     }
 
-    /* Tappable WPM chip on dock -> opens Settings directly on the WPM tab */
+    /* Compact WPM pill sized cleanly so it never overshoots the playback dock */
     #btn-wpm-shortcut {
-      height: 42px;
-      padding: 0 14px;
+      height: 38px;
+      padding: 0 10px;
       border-radius: 999px;
       background: var(--md-secondary-container);
       color: var(--md-on-secondary-container);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
-      gap: 6px;
+      gap: 4px;
+      flex-shrink: 1;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+    }
+
+    #btn-wpm-shortcut svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    @media (max-width: 360px) {
+      .dock-card {
+        padding: 10px 10px 11px 10px;
+      }
+      .playback-group {
+        gap: 4px;
+      }
+      .playback-group .icon-btn {
+        width: 34px;
+        height: 34px;
+      }
+      #btn-play {
+        height: 40px;
+        min-width: 84px;
+        padding: 0 12px;
+        font-size: 13px;
+      }
+      #btn-wpm-shortcut {
+        height: 34px;
+        padding: 0 8px;
+        font-size: 11.5px;
+      }
+      #btn-wpm-shortcut svg {
+        display: none;
+      }
     }
 
     /* Expressive thick M3 Slider (inside Settings WPM tab) */
@@ -1401,6 +1585,33 @@
 </head>
 <body data-theme="light" data-palette="amber" data-anim="default" class="not-started">
 
+  <!-- Apply saved surface & Material You palette before first paint so splash matches user theme -->
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem('lumina_settings');
+        if (!raw) return;
+        var s = JSON.parse(raw);
+        if (s.theme) document.body.dataset.theme = s.theme;
+        if (s.palette) document.body.dataset.palette = s.palette;
+      } catch (_) {}
+    })();
+  </script>
+
+  <!-- Loading Screen -->
+  <div id="loading-screen" role="status" aria-live="polite" aria-label="Loading Lumina">
+    <div class="splash-inner">
+      <div class="splash-brand-lockup">
+        <div class="splash-emblem" aria-hidden="true">L</div>
+        <div class="splash-brand-name">LUMINA</div>
+      </div>
+      <p class="splash-quote" id="splash-quote"></p>
+      <div class="splash-loader-track" aria-hidden="true">
+        <div class="splash-loader-bar"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Expressive Top App Bar -->
   <header>
     <div class="brand">
@@ -1466,7 +1677,7 @@
         </div>
 
         <button id="btn-wpm-shortcut" title="Adjust Reading Speed (WPM)">
-          <svg class="icon" style="width:16px;height:16px;" viewBox="0 0 24 24"><path d="M12 14l4-4M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+          <svg class="icon" viewBox="0 0 24 24"><path d="M12 14l4-4M3.34 19a10 10 0 1 1 17.32 0"/></svg>
           <span id="wpm-label">240 WPM</span>
         </button>
       </div>
@@ -1683,6 +1894,7 @@
 
   <script>
     const IMAGE_LINGER_MS = 5000;
+    const LOADING_QUOTE = "A word after a word after a word is power.";
 
     const SVG_PLAY = '<svg class="icon-filled" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
     const SVG_PAUSE = '<svg class="icon-filled" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
@@ -1773,6 +1985,8 @@
     };
 
     const els = {
+      loadingScreen: document.getElementById('loading-screen'),
+      splashQuote: document.getElementById('splash-quote'),
       bookTitle: document.getElementById('book-title'),
       container: document.getElementById('reader-container'),
       content: document.getElementById('reader-content'),
@@ -1810,6 +2024,51 @@
       lingerBarTrack: document.getElementById('linger-bar-track'),
       lingerBarFill: document.getElementById('linger-bar-fill')
     };
+
+    // ==================== LOADING SCREEN ANIMATION (BLUR WORD-BY-WORD) ====================
+    function runLoadingQuoteAnimation() {
+      return new Promise((resolve) => {
+        els.splashQuote.innerHTML = '';
+        const tokens = LOADING_QUOTE.split(/\s+/);
+        const spans = [];
+
+        tokens.forEach((word, i) => {
+          const span = document.createElement('span');
+          span.className = 'splash-word';
+          span.textContent = word;
+          els.splashQuote.appendChild(span);
+          if (i < tokens.length - 1) {
+            els.splashQuote.appendChild(document.createTextNode(' '));
+          }
+          spans.push(span);
+        });
+
+        let idx = 0;
+        const wordIntervalMs = 190;
+
+        function revealNext() {
+          if (idx >= spans.length) {
+            // Brief settle pause after the final word sharpens
+            setTimeout(resolve, 650);
+            return;
+          }
+          spans[idx].classList.add('revealed');
+          idx++;
+          setTimeout(revealNext, wordIntervalMs);
+        }
+
+        // Start shortly after LUMINA header appears
+        setTimeout(revealNext, 220);
+      });
+    }
+
+    function dismissLoadingScreen() {
+      if (!els.loadingScreen || els.loadingScreen.classList.contains('hidden')) return;
+      els.loadingScreen.classList.add('fade-out');
+      setTimeout(() => {
+        els.loadingScreen.classList.add('hidden');
+      }, 500);
+    }
 
     // ==================== INDEXEDDB (LIBRARY + CUSTOM FONTS) ====================
     const DB_NAME = 'LuminaLibraryDB';
@@ -3527,7 +3786,7 @@
     window.addEventListener('pagehide', saveProgressNow);
 
     // ==================== INITIALIZE & AUTO-RESUME ====================
-    async function init() {
+    async function loadAppData() {
       await loadCustomFontsFromDB();
       loadSettings();
       renderCustomFontsUI();
@@ -3544,6 +3803,15 @@
       }
       const sampleSaved = getSavedProgress('sample-book');
       await renderChapter(sampleSaved?.chapterIndex || 0, sampleSaved?.wordIndex ?? -1, false);
+    }
+
+    async function init() {
+      const quoteDone = runLoadingQuoteAnimation();
+      const dataDone = loadAppData().catch((err) => {
+        console.warn('Init load warning:', err);
+      });
+      await Promise.all([quoteDone, dataDone]);
+      dismissLoadingScreen();
     }
 
     init();
