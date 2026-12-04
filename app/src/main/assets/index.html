@@ -538,17 +538,17 @@
       line-height: 1.25;
     }
 
-    /* CSS containment isolates layout/style updates to the active paragraph only */
+    /* Style containment isolates style recalc without creating a containing block/offsetParent */
     #reader-content p {
       margin-bottom: 1.3em;
-      contain: layout style;
+      contain: style;
     }
 
     /* Embedded EPUB Images */
     .epub-figure {
       margin: 1.6em auto;
       text-align: center;
-      contain: layout style;
+      contain: style;
     }
 
     .epub-img {
@@ -2782,8 +2782,9 @@
       const lastFig = figures[figures.length - 1];
 
       const startY = els.container.scrollTop;
-      const figTop = firstFig.offsetTop;
-      const figBottom = lastFig.offsetTop + lastFig.offsetHeight;
+      const containerTop = els.container.getBoundingClientRect().top;
+      const figTop = (firstFig.getBoundingClientRect().top - containerTop) + startY;
+      const figBottom = (lastFig.getBoundingClientRect().bottom - containerTop) + startY;
       const viewH = state.containerHeight || els.container.clientHeight;
       const maxScroll = Math.max(0, els.container.scrollHeight - viewH);
 
@@ -3714,6 +3715,7 @@
     function jumpToWord(idx) {
       if (idx < 0 || idx >= state.words.length) return;
       const prevIdx = state.wordIndex;
+      const top = getElementTopInReader(state.words[idx]);
       state.wordIndex = idx;
       document.body.classList.remove('not-started');
 
@@ -3732,9 +3734,12 @@
         state.words[idx].className = 'word active';
       }
 
-      const top = state.words[idx].offsetTop;
       scrollToLineTop(top, true);
       updateProgress();
+    }
+
+    function getElementTopInReader(el) {
+      return (el.getBoundingClientRect().top - els.container.getBoundingClientRect().top) + els.container.scrollTop;
     }
 
     function scrollToLineTop(top, force = false) {
@@ -3759,8 +3764,8 @@
       const current = state.words[state.wordIndex];
       if (!current) return;
 
-      // Read geometry BEFORE writing className to prevent forced synchronous reflow
-      const wordTop = current.offsetTop;
+      // Read geometry BEFORE writing className to prevent forced synchronous reflow or transform skew
+      const wordTop = getElementTopInReader(current);
 
       if (document.body.classList.contains('not-started')) {
         document.body.classList.remove('not-started');
